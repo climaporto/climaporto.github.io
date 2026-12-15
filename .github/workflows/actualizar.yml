@@ -2,7 +2,7 @@ name: Actualizar datos de la estación
 
 on:
   schedule:
-    - cron: "17 * * * *"   # una vez por hora, al minuto 17 (hora UTC)
+    - cron: "7 * * * *"   # una vez por hora, al minuto 17 (hora UTC)
   workflow_dispatch:        # permite lanzarlo a mano desde la pestaña Actions
 
 permissions:
