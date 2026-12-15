@@ -765,7 +765,7 @@ fS.onchange=()=>{const fl=[...fS.files];fS.value='';onFiles(fl)};
 dz.addEventListener('drop',e=>onFiles([...e.dataTransfer.files]));
 try{const sv=JSON.parse(localStorage.getItem('portoSaih')||'null');if(sv&&sv.S&&Object.keys(sv.S).length){S=sv.S;applyToD();paintHeader()}}catch(e){}
 // ===== Actualización automática (GitHub) =====
-const DATA_URL='https://raw.githubusercontent.com/sergiblancorod/estacion-porto/main/data/saih.json';
+const DATA_URL='https://raw.githubusercontent.com/climaporto/climaporto.github.io/main/data/saih.json';
 let AUTOURL=DATA_URL,AUTOT=null;
 const aU=document.getElementById('autoUrl'),aM=document.getElementById('autoMsg');
 aU.value=AUTOURL;
