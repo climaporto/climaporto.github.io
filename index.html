@@ -231,6 +231,12 @@ button,select{cursor:pointer}
 .msg.warn{border-left-color:#e0a21a;background:#fff4d6}
 .steps{margin:8px 0 0;padding-left:22px;line-height:1.8}
 .st{font-size:.76rem;font-weight:700;padding:2px 8px;border-radius:4px;color:#fff;white-space:nowrap}
+/* ===== Comparar periodos ===== */
+.ctl label{display:flex;gap:6px;align-items:center;font-weight:600;font-size:.9rem;flex-wrap:wrap}
+.pa{color:#1f7ab8}.pb{color:#e8743b}
+.pbox{background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.pbox>b{font-size:1.05rem}
+.cmpT td:nth-child(n+2),.cmpT th:nth-child(n+2){text-align:right}
 </style>
 </head>
 <body>
@@ -245,7 +251,7 @@ button,select{cursor:pointer}
   <div class="nb yr" data-n="Y" title="Elegir año"><span class="yl">Año</span><select id="selAnio" aria-label="Elegir año"></select></div>
   <button class="nb" data-n="D">Buscar día</button>
   <button class="nb" data-n="R">Récords</button>
-  <button class="nb" data-n="C">Comparar años</button>
+  <button class="nb" data-n="C">Comparar</button>
   <button class="nb sm" id="bigTxt" aria-pressed="false">Letra grande</button>
 </nav>
 <div class="yp hide" id="yp"><span class="yrbig" id="yrbig"></span><button class="btn" id="yPrev">‹ Año anterior</button><button class="btn" id="yNext">Año siguiente ›</button><button class="btn" id="yNow">Ir al año actual</button><span class="sp"></span><span class="tbs" id="yTabs"></span></div>
@@ -255,7 +261,7 @@ button,select{cursor:pointer}
 <section id="v-inicio">
   <div id="alerta"></div>
   <div class="card fc"><h2>Previsión oficial · AEMET · Porto</h2><div class="sub">Predicción de la Agencia Estatal de Meteorología para los próximos días. <a href="https://www.aemet.es/es/eltiempo/prediccion/municipios/porto-id49162" target="_blank" rel="noopener">Ver la predicción completa en aemet.es</a></div><div class="fcgrid"><div class="fcw"><iframe src="https://www.aemet.es/es/eltiempo/prediccion/municipios/mostrarwidget/porto-id49162?w=g4p01000111ohmffffffw800z300x4f86d9t95b6e9r1s8n2" title="Previsión AEMET para Porto" loading="lazy" scrolling="no"></iframe></div><div class="live" id="liveBox"></div></div></div>
-  <div class='card' id='liveCard' style='display:none'><div style='display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px'><div><h2 style='border:none;margin:0'>Última medición de la estación</h2><div class='sub' id='liveSub'></div></div><button class='btn on' id='liveGo' style='display:none'>Subir datos nuevos</button></div><div class='grid kpis' id='liveKp' style='margin:12px 0'></div><div class='chart' style='height:280px'><canvas id='c-live'></canvas></div></div>
+  <div class='card' id='liveCard' style='display:none'><div style='display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px'><div><h2 style='border:none;margin:0'>Última medición de la estación</h2><div class='sub' id='liveSub'></div></div><button class='btn on' id='liveGo' style='display:none'>Subir datos nuevos</button></div><div class='grid kpis' id='liveKp' style='margin:12px 0'></div><div class='ctl' id='lrBtns' style='margin-bottom:8px'></div><div class='chart' style='height:280px'><canvas id='c-live'></canvas></div></div>
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px"><div><h2 id="homeYT" style="border:none;margin:0"></h2><div class="sub">Así va el año en curso en la estación. Pulsa el botón para ver el año completo.</div></div><button class="btn on" id="homeGo">Ver todo el año</button></div><div class="grid kpis" id="homeKp" style="margin:12px 0"></div><div class="grid two"><div class="chart"><canvas id="c-hclim"></canvas></div><div class="chart"><canvas id="c-hacum"></canvas></div></div></div>
   <h2 style="margin:4px 0 10px">Datos destacados de toda la serie</h2>
   <div class="grid kpis" id="kpisHome" style="margin-bottom:18px"></div>
@@ -298,6 +304,14 @@ button,select{cursor:pointer}
 </section>
 
 <section id="v-comp" class="hide">
+  <div class="card sun"><h2>Comparar dos periodos</h2><div class="sub">Elige dos tramos de fechas cualesquiera y se comparan: temperatura, lluvia, días de lluvia, helada y extremos. O usa un atajo.</div>
+  <div class="ctl" id="cmpPre"></div>
+  <div class="grid two" style="margin-top:12px">
+   <div class="pbox"><b class="pa">Periodo A</b><div class="ctl" style="margin-top:6px"><label>Desde <input type="date" id="aD"></label><label>Hasta <input type="date" id="aH"></label></div></div>
+   <div class="pbox"><b class="pb">Periodo B</b><div class="ctl" style="margin-top:6px"><label>Desde <input type="date" id="bD"></label><label>Hasta <input type="date" id="bH"></label></div></div>
+  </div>
+  <div id="cmpRes"></div></div>
+  <h2 style="margin:4px 0 10px">Comparar años</h2>
   <div class="card rain"><h2>Lluvia total por año</h2><div class="sub">2017 solo desde marzo; 2026 hasta el último dato · Pulsa una barra para abrir ese año</div><div class="chart"><canvas id="c-lluviaAnual"></canvas></div></div>
   <div class="card warm"><h2>Temperatura media por año</h2><div class="chart"><canvas id="c-tAnual"></canvas></div></div>
   <div class="card"><h2>Tabla resumen</h2><div style="overflow:auto"><table id="tabla"></table></div></div>
@@ -388,7 +402,7 @@ function render(){
  
  document.getElementById("yp").classList.toggle("hide",z!=="Y");document.getElementById("rp").classList.toggle("hide",z!=="R");document.getElementById("yrbig").textContent=Y;
  const tl=TABS.find(t=>t[0]===TAB)[1];
- document.getElementById("here").innerHTML=z==="H"?`Estás en: <b>Inicio</b> · año ${YEARS[0]} en curso`:z==="Y"?`Estás viendo: <b>${tl}</b> del año <span class="yr">${Y}</span>`:TAB==="recS"?`Estás viendo: <b>Récords</b> · serie histórica 2017–${ult.y}`:TAB==="recY"?`Estás viendo: <b>Récords</b> del año <span class="yr">${Y}</span>`:z==="S"?`Estás viendo: <b>Datos SAIH</b> · sube las descargas de la estación y revisa qué se ha añadido`:z==="D"?`Estás viendo: <b>Buscar día</b> · datos de todos los años (2017–${ult.y})`:`Estás viendo: <b>Comparar años</b> · 2017–${ult.y}`;
+ document.getElementById("here").innerHTML=z==="H"?`Estás en: <b>Inicio</b> · año ${YEARS[0]} en curso`:z==="Y"?`Estás viendo: <b>${tl}</b> del año <span class="yr">${Y}</span>`:TAB==="recS"?`Estás viendo: <b>Récords</b> · serie histórica 2017–${ult.y}`:TAB==="recY"?`Estás viendo: <b>Récords</b> del año <span class="yr">${Y}</span>`:z==="S"?`Estás viendo: <b>Datos SAIH</b> · sube las descargas de la estación y revisa qué se ha añadido`:z==="D"?`Estás viendo: <b>Buscar día</b> · datos de todos los años (2017–${ult.y})`:`Estás viendo: <b>Comparar</b> · periodos y años · 2017–${ult.y}`;
  sa.value=String(Y);
  document.getElementById("yPrev").disabled=Y===YEARS[YEARS.length-1];
  document.getElementById("yNext").disabled=Y===YEARS[0];
@@ -436,10 +450,10 @@ function rMeses(){
   kpi("Lluvia",f1(s.pt)+" mm",s.dl+" días con lluvia","linear-gradient(135deg,#0ea5e9,#2563eb)")+
   kpi("Más cálido",f1(s.mx.t)+" ºC","día "+s.mx.d,"linear-gradient(135deg,#f59e0b,#dc2626)")+
   kpi("Más frío",f1(s.mn.t)+" ºC","día "+s.mn.d,"linear-gradient(135deg,#6366f1,#1e3a8a)")+
-  kpi("Más lluvioso",f1(s.ll.p)+" mm","día "+s.ll.d,"linear-gradient(135deg,#0284c7,#0f172a)");
+  kpi("Más lluvioso",f1(s.ll.p)+" mm","día "+s.ll.d,"linear-gradient(135deg,#0284c7,#0f172a)")+xKpis(a);
  mk("c-dia",{data:{labels:a.map(x=>x.d),datasets:[
   {type:"line",label:"Temperatura media (ºC)",data:a.map(x=>x.t),borderColor:"#ef4444",backgroundColor:"#ef4444",yAxisID:"y1",tension:.3,pointRadius:3,pointBackgroundColor:a.map(x=>tc(x.t))},
-  {type:"bar",label:"Lluvia (mm)",data:a.map(x=>x.p),backgroundColor:"rgba(14,165,233,.75)",borderRadius:4,yAxisID:"y"}]},
+  {type:"bar",label:"Lluvia (mm)",data:a.map(x=>x.p),backgroundColor:"rgba(14,165,233,.75)",borderRadius:4,yAxisID:"y"}].concat(hasXf(a)?[{type:"line",label:"Máxima real (ºC)",data:a.map(x=>x.tx===undefined?null:x.tx),borderColor:"#d1453b",backgroundColor:"#d1453b",borderDash:[5,4],borderWidth:1.6,pointRadius:2,tension:.2,yAxisID:"y1"},{type:"line",label:"Mínima real (ºC)",data:a.map(x=>x.tn===undefined?null:x.tn),borderColor:"#4f5fc4",backgroundColor:"#4f5fc4",borderDash:[5,4],borderWidth:1.6,pointRadius:2,tension:.2,yAxisID:"y1"}]:[])},
   options:{responsive:true,maintainAspectRatio:false,onClick:(e,el)=>{if(el.length)goDay(Y,MS,a[el[0].index].d)},onHover:(e,el)=>{e.native.target.style.cursor=el.length?"pointer":"default"},scales:{x:{title:{display:true,text:"Día del mes"}},y:{beginAtZero:true,title:{display:true,text:"mm"}},y1:{position:"right",title:{display:true,text:"ºC"},grid:{drawOnChartArea:false}}}}});
 }
 function rDia(){
@@ -485,6 +499,7 @@ function rRecords(){
 }
 function extraRec(a,R){const w=a.filter(x=>x.tx!==undefined);if(!w.length)return '';const mx=w.reduce((b,x)=>x.tx>b.tx?x:b),mn=w.reduce((b,x)=>x.tn<b.tn?x:b);return R('','Máxima real registrada',f1(mx.tx)+' ºC',fd(mx))+R('','Mínima real registrada',f1(mn.tn)+' ºC',fd(mn))+`<div class='note' style='grid-column:1/-1'>Las máximas y mínimas reales salen de las mediciones cada 15 minutos que subes desde el SAIH (${w.length} días por ahora). El resto de récords usa la temperatura media diaria.</div>`}
 function rComp(){
+ try{renderCmp()}catch(e){console.error(e)}
  const ys=YEARS.filter(y=>y!==2017).reverse();const comp=YEARS.map(y=>({y,s:stats(byY[y])}));
  const full=YEARS.filter(y=>y>2017&&y<2026);
  mk("c-lluviaAnual",{type:"bar",data:{labels:ys,datasets:[{label:"Lluvia (mm)",data:ys.map(y=>stats(byY[y]).pt),backgroundColor:ys.map(y=>y===2026?"rgba(14,165,233,.45)":"rgba(14,165,233,.85)"),borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},onClick:(e,el)=>{if(el.length){Y=ys[el[0].index];TAB="resumen";render();window.scrollTo({top:0,behavior:"smooth"})}},onHover:(e,el)=>{e.native.target.style.cursor=el.length?"pointer":"default"}}});
@@ -518,7 +533,7 @@ function drawHeat(){
  for(let m=1;m<=12;m++){h+=`<div class="l">${MCORTO[m-1]}</div>`;const nd=new Date(Y,m,0).getDate();
   for(let d=1;d<=31;d++){if(d>nd){h+="<div></div>";continue}
    const x=idx[m+"-"+d];if(!x){h+=`<div class="c nd" title="${d} ${MCORTO[m-1]}: sin dato"></div>`;continue}
-   h+=`<div class="c" style="background:${HM==="t"?tc(x.t):rc(x.p)}" title="${d} ${MCORTO[m-1]} ${Y}: ${f1(x.t)} ºC · ${f1(x.p)} mm" onclick="goDay(${Y},${m},${d})"></div>`}}
+   h+=`<div class="c" style="background:${HM==="t"?tc(x.t):rc(x.p)}" title="${d} ${MCORTO[m-1]} ${Y}: ${f1(x.t)} ºC · ${f1(x.p)} mm${x.tx!==undefined?` · máx ${f1(x.tx)} · mín ${f1(x.tn)}`:""}" onclick="goDay(${Y},${m},${d})"></div>`}}
  document.getElementById("hm").innerHTML=h;
  const L=HM==="t"?[["0 ºC o menos","#6366f1"],["0 a 6","#3b82f6"],["6 a 12","#06b6d4"],["12 a 18","#22c55e"],["18 a 22","#f59e0b"],["más de 22","#ef4444"]]:[["0 mm","#e4edf3"],["menos de 1","#c6e2f4"],["1 a 5","#8cc4e8"],["5 a 10","#4ea3d8"],["10 a 20","#2379b8"],["20 a 40","#14518a"],["más de 40 mm","#0b2f5c"]];
  document.getElementById("hmLeg").innerHTML=L.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join("")+'<span><i style="background:#d3dbe0"></i>sin dato</span>';
@@ -676,10 +691,12 @@ function liveHome(){
  document.getElementById('liveSub').textContent=`Última medición de la estación: ${showTs(L.ts)} (${hace}). ${AUTO?'Se actualiza sola, aproximadamente cada hora.':'No se han podido cargar los datos más recientes.'}`;
  lb.innerHTML=`<small>Estación N009 · ${showTs(L.ts)}</small><div class='lt'>${f1(L.v)} ºC</div><div class='lr'>${l24?f1(l24.v)+' mm en 24 h':'&nbsp;'}</div><div class='ld'>Máx. ${f1(mxv)} · Mín. ${f1(mnv)} ºC en 24 h. ${AUTO?'Se actualiza solo.':'Datos de la estación.'}</div>`;
  lb.onclick=()=>{TAB='inicio';render();up()};
- const t3=series(S.temp,3);
+ document.getElementById('lrBtns').innerHTML=[[1,'Últimas 24 horas'],[3,'3 días'],[7,'7 días']].map(([n,l])=>`<button class='btn ${LR===n?'on':''}' onclick='setLR(${n})'>${l}</button>`).join('');
+ const t3=series(S.temp,LR);
  const ds=[{label:'Temperatura (ºC)',data:t3.V,borderColor:'#e8743b',backgroundColor:'#e8743b',pointRadius:0,borderWidth:2,tension:.25,yAxisID:'y'}];
- if(S.r24){const r3=series(S.r24,3);const m=new Map(r3.L.map((l,i)=>[l,r3.V[i]]));ds.push({label:'Lluvia acumulada 24 h (mm)',data:t3.L.map(l=>m.has(l)?m.get(l):null),borderColor:'#1f7ab8',backgroundColor:'rgba(31,122,184,.2)',fill:true,pointRadius:0,borderWidth:2,yAxisID:'y1'})}
- mk('c-live',{type:'line',data:{labels:t3.L,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{title:{display:true,text:'Últimos 3 días · una medición cada 15 minutos'}},scales:{x:{ticks:{maxTicksLimit:8}},y:{title:{display:true,text:'ºC'}},y1:{position:'right',beginAtZero:true,title:{display:true,text:'mm'},grid:{drawOnChartArea:false}}}}});
+ if(S.r24&&!(LR===1&&S.r1)){const r3=series(S.r24,LR);const m=new Map(r3.L.map((l,i)=>[l,r3.V[i]]));ds.push({label:'Lluvia acumulada 24 h (mm)',data:t3.L.map(l=>m.has(l)?m.get(l):null),borderColor:'#1f7ab8',backgroundColor:'rgba(31,122,184,.2)',fill:true,pointRadius:0,borderWidth:2,yAxisID:'y1'})}
+ if(LR===1&&S.r1){const q=series(S.r1,LR);const m2=new Map(q.L.map((l,i)=>[l,q.V[i]]));ds.push({type:'bar',label:'Lluvia última hora (mm)',data:t3.L.map(l=>m2.has(l)?m2.get(l):null),backgroundColor:'rgba(42,140,156,.55)',yAxisID:'y1'})}
+ mk('c-live',{type:'line',data:{labels:t3.L,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{title:{display:true,text:(()=>{const vv=t3.V.filter(v=>v!==null);return (LR===1?'Últimas 24 horas':'Últimos '+LR+' días')+' · una medición cada 15 minutos'+(vv.length?` · máx ${f1(Math.max(...vv))} ºC · mín ${f1(Math.min(...vv))} ºC`:'')})()}},scales:{x:{ticks:{maxTicksLimit:8}},y:{title:{display:true,text:'ºC'}},y1:{position:'right',beginAtZero:true,title:{display:true,text:'mm'},grid:{drawOnChartArea:false}}}}});
 }
 document.getElementById('liveGo').onclick=()=>{TAB='saih';render();up()};
 function setSR(n){SR=n;render()}
@@ -791,6 +808,62 @@ document.getElementById('autoGo').onclick=async()=>{
 };
 document.getElementById('autoOff').onclick=()=>{AUTOURL='';aU.value='';AUTO=null;clearInterval(AUTOT);try{localStorage.removeItem('portoAuto')}catch(e){}aMsg('ok','Desconectado. Los datos ya cargados siguen en pantalla hasta que recargues la página.')};
 function startAuto(){clearInterval(AUTOT);if(AUTOURL)AUTOT=setInterval(()=>autoLoad(AUTOURL),30*60000)}
+// ===== Gráfica de 24 h, máximas y mínimas reales, comparar periodos =====
+let LR=1;
+function setLR(n){LR=n;liveHome()}
+function hasXf(a){return a.some(x=>x.tx!==undefined)}
+function xKpis(a){const w=a.filter(x=>x.tx!==undefined);if(!w.length)return '';const mx=w.reduce((b,x)=>x.tx>b.tx?x:b),mn=w.reduce((b,x)=>x.tn<b.tn?x:b);return kc('Máxima real',f1(mx.tx)+' ºC','día '+mx.d,'#d1453b')+kc('Mínima real',f1(mn.tn)+' ºC','día '+mn.d,'#4f5fc4')}
+const cA1=document.getElementById('aD'),cA2=document.getElementById('aH'),cB1=document.getElementById('bD'),cB2=document.getElementById('bH');
+const isoOf=(y,m,d)=>`${y}-${pad(m)}-${pad(d)}`;
+const addD=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return iso(new Date(y,m-1,d+n))};
+const utc=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
+const nDays=(a,b)=>Math.round((utc(b)-utc(a))/86400000)+1;
+const lastDay=(y,m)=>new Date(y,m,0).getDate();
+const LI=()=>iso(ult.date);
+const CPRE=[
+ ['Este mes y el mismo mes del año pasado',()=>[isoOf(ult.y,ult.m,1),LI(),isoOf(ult.y-1,ult.m,1),isoOf(ult.y-1,ult.m,Math.min(ult.d,lastDay(ult.y-1,ult.m)))]],
+ ['Últimos 30 días y los 30 anteriores',()=>{const L=LI();return [addD(L,-29),L,addD(L,-59),addD(L,-30)]}],
+ ['Este invierno y el anterior (mismos días)',()=>{const sy=ult.m===12?ult.y:ult.y-1,a0=isoOf(sy,12,1),fin=isoOf(sy+1,2,lastDay(sy+1,2)),L=LI(),a1=L<fin?L:fin,n=nDays(a0,a1),b0=isoOf(sy-1,12,1);return [a0,a1,b0,addD(b0,n-1)]}],
+ ['Este año y el año pasado (mismo tramo)',()=>[isoOf(ult.y,1,1),LI(),isoOf(ult.y-1,1,1),isoOf(ult.y-1,ult.m,Math.min(ult.d,lastDay(ult.y-1,ult.m)))]]
+];
+function setC(v){cA1.value=v[0];cA2.value=v[1];cB1.value=v[2];cB2.value=v[3]}
+CPRE.forEach(([l,f])=>{const b=document.createElement('button');b.className='btn';b.textContent=l;b.onclick=()=>{setC(f());renderCmp()};document.getElementById('cmpPre').appendChild(b)});
+[cA1,cA2,cB1,cB2].forEach(i=>{i.min='2017-03-01';i.onchange=()=>renderCmp()});
+let cInit=false;
+function renderCmp(){
+ const out=document.getElementById('cmpRes');if(!out)return;
+ [cA1,cA2,cB1,cB2].forEach(i=>{i.max=LI()});
+ if(!cInit){cInit=true;setC(CPRE[0][1]())}
+ ['c-cmpT','c-cmpR'].forEach(k=>{if(charts[k]){charts[k].destroy();delete charts[k]}});
+ const a1=cA1.value,a2=cA2.value,b1=cB1.value,b2=cB2.value;
+ if(!a1||!a2||!b1||!b2){out.innerHTML='<div class="note">Rellena las cuatro fechas o elige un atajo.</div>';return}
+ if(a1>a2||b1>b2){out.innerHTML='<div class="note">En cada periodo, «Desde» tiene que ser anterior a «Hasta».</div>';return}
+ const pick=(s,e)=>{const k1=+s.replace(/-/g,''),k2=+e.replace(/-/g,'');return D.filter(x=>{const k=x.y*10000+x.m*100+x.d;return k>=k1&&k<=k2})};
+ const A=pick(a1,a2),B=pick(b1,b2);
+ if(!A.length||!B.length){out.innerHTML=`<div class="note">${!A.length?'El periodo A':'El periodo B'} no tiene datos diarios en esas fechas. De enero y febrero de 2017 solo hay dato mensual.</div>`;return}
+ const sA=stats(A),sB=stats(B),fr=s=>{const [y,m,d]=s.split('-');return `${+d}/${+m}/${y}`},dd=x=>`${x.d}/${x.m}/${x.y}`;
+ const sg=(v,dec)=>(v>0.00001?'+':v<-0.00001?'−':'')+Math.abs(v).toFixed(dec).replace('.',',');
+ const row=(l,va,vb,df)=>`<tr><td>${l}</td><td><b>${va}</b></td><td><b>${vb}</b></td><td>${df}</td></tr>`;
+ let rows=row('Días con datos',sA.n,sB.n,sg(sA.n-sB.n,0)+' días')+
+  row('Temperatura media',f1(sA.tm)+' ºC',f1(sB.tm)+' ºC',sg(sA.tm-sB.tm,1)+' ºC')+
+  row('Lluvia total',f1(sA.pt)+' mm',f1(sB.pt)+' mm',sg(sA.pt-sB.pt,1)+' mm'+(sB.pt>0?` (${sg(100*(sA.pt-sB.pt)/sB.pt,0)} %)`:''))+
+  row('Lluvia media por día',f2(sA.pt/sA.n)+' mm',f2(sB.pt/sB.n)+' mm',sg(sA.pt/sA.n-sB.pt/sB.n,2)+' mm')+
+  row('Días de lluvia (≥ 1 mm)',sA.dl,sB.dl,sg(sA.dl-sB.dl,0))+
+  row('Días de helada (media < 0 ºC)',sA.hel,sB.hel,sg(sA.hel-sB.hel,0))+
+  row('Día más caluroso (media)',`${f1(sA.mx.t)} ºC · ${dd(sA.mx)}`,`${f1(sB.mx.t)} ºC · ${dd(sB.mx)}`,sg(sA.mx.t-sB.mx.t,1)+' ºC')+
+  row('Día más frío (media)',`${f1(sA.mn.t)} ºC · ${dd(sA.mn)}`,`${f1(sB.mn.t)} ºC · ${dd(sB.mn)}`,sg(sA.mn.t-sB.mn.t,1)+' ºC')+
+  row('Día más lluvioso',`${f1(sA.ll.p)} mm · ${dd(sA.ll)}`,`${f1(sB.ll.p)} mm · ${dd(sB.ll)}`,sg(sA.ll.p-sB.ll.p,1)+' mm');
+ if(hasXf(A)&&hasXf(B)){const wA=A.filter(x=>x.tx!==undefined),wB=B.filter(x=>x.tx!==undefined),xa=Math.max(...wA.map(x=>x.tx)),xb=Math.max(...wB.map(x=>x.tx)),na=Math.min(...wA.map(x=>x.tn)),nb=Math.min(...wB.map(x=>x.tn));rows+=row('Máxima real registrada',f1(xa)+' ºC',f1(xb)+' ºC',sg(xa-xb,1)+' ºC')+row('Mínima real registrada',f1(na)+' ºC',f1(nb)+' ºC',sg(na-nb,1)+' ºC')}
+ const same=sA.n===sB.n,dt=sA.tm-sB.tm,rA=sA.pt/sA.n,rB=sB.pt/sB.n,pc=rB>0?100*(rA-rB)/rB:null;
+ const t1=Math.abs(dt)<0.3?'una temperatura media parecida a la del periodo B':`una temperatura media ${f1(Math.abs(dt))} ºC más ${dt>0?'alta':'baja'} que la del periodo B`;
+ const r1=pc===null?'':Math.abs(pc)<7?' y una lluvia similar':` y un ${Math.round(Math.abs(pc))} % ${pc>0?'más':'menos'} de lluvia${same?'':' por día'}`;
+ out.innerHTML=`<p class="lead" style="margin-top:14px">El <b class="pa">periodo A</b> (${fr(a1)} – ${fr(a2)}) tuvo ${t1}${r1}. El <b class="pb">periodo B</b> va del ${fr(b1)} al ${fr(b2)}.</p>${same?'':`<div class="note">Los periodos no tienen el mismo número de días (${sA.n} y ${sB.n}): compara las medias y la lluvia por día, no los totales.</div>`}<div style="overflow:auto"><table class="cmpT"><tr><th></th><th class="pa">Periodo A<br><small>${fr(a1)} – ${fr(a2)}</small></th><th class="pb">Periodo B<br><small>${fr(b1)} – ${fr(b2)}</small></th><th>Diferencia (A − B)</th></tr>${rows}</table></div><div class="grid two" style="margin-top:14px"><div class="chart"><canvas id="c-cmpT"></canvas></div><div class="chart"><canvas id="c-cmpR"></canvas></div></div>`;
+ const N=Math.max(A.length,B.length),L=Array.from({length:N},(_,i)=>i+1),pd=arr=>L.map((_,i)=>i<arr.length?arr[i]:null),cum=arr=>{let c=0;return arr.map(v=>Math.round((c+=v)*10)/10)};
+ const tip={callbacks:{title:it=>{const i=it[0].dataIndex;return `Día ${i+1} · A: ${A[i]?dd(A[i]):'—'} · B: ${B[i]?dd(B[i]):'—'}`}}};
+ const base=(t)=>({responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{title:{display:true,text:t},tooltip:tip},scales:{x:{title:{display:true,text:'Día del periodo'}}}});
+ mk('c-cmpT',{type:'line',data:{labels:L,datasets:[{label:'Periodo A',data:pd(A.map(x=>x.t)),borderColor:'#1f7ab8',backgroundColor:'#1f7ab8',tension:.3,pointRadius:2},{label:'Periodo B',data:pd(B.map(x=>x.t)),borderColor:'#e8743b',backgroundColor:'#e8743b',tension:.3,pointRadius:2}]},options:base('Temperatura media diaria (ºC)')});
+ mk('c-cmpR',{type:'line',data:{labels:L,datasets:[{label:'Periodo A',data:pd(cum(A.map(x=>x.p))),borderColor:'#1f7ab8',backgroundColor:'rgba(31,122,184,.15)',fill:true,tension:.2,pointRadius:0,borderWidth:2},{label:'Periodo B',data:pd(cum(B.map(x=>x.p))),borderColor:'#e8743b',backgroundColor:'rgba(232,116,59,.12)',fill:true,tension:.2,pointRadius:0,borderWidth:2}]},options:base('Lluvia acumulada (mm)')});
+}
 render();
 if(AUTOURL){autoLoad(AUTOURL);startAuto()}
 try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
