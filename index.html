@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clima Porto</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d3b5a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Clima Porto">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--mut:#64748b;--blue:#2563eb;--rain:#0ea5e9;--hot:#ef4444;--cold:#6366f1;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#0f172a,#1e40af 55%,#0ea5e9);color:#fff;padding:28px 20px 70px}
+.wrap{max-width:1150px;margin:0 auto}
+h1{margin:0;font-size:clamp(1.5rem,4vw,2.3rem)}
+header p{margin:6px 0 0;opacity:.85}
+main{margin-top:-48px;padding:0 14px 40px}
+.card{background:var(--card);border-radius:18px;box-shadow:0 4px 18px rgba(15,23,42,.08);padding:18px;margin-bottom:18px}
+.years{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;font-size:.95rem;color:var(--ink);transition:.15s}
+.btn:hover{border-color:var(--blue)}
+.btn.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.tab.on{background:#0f172a;border-color:#0f172a}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{border-radius:16px;padding:14px;color:#fff}
+.kpi small{opacity:.9;display:block;font-size:.78rem}
+.kpi b{font-size:1.65rem;display:block;margin:4px 0 2px}
+.kpi span{font-size:.75rem;opacity:.9}
+h2{margin:0 0 4px;font-size:1.2rem}
+.sub{color:var(--mut);font-size:.88rem;margin-bottom:12px}
+.two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.chart{position:relative;height:320px}
+.hide{display:none}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600;font-size:.8rem;text-transform:uppercase}
+input[type=date],select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:1rem;background:#fff}
+.rec{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:#f8fafc;border:1px solid var(--line)}
+.rec .ic{font-size:1.9rem}
+.rec b{font-size:1.15rem}
+.rec small{color:var(--mut);display:block}
+.dayres{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0}
+.big{flex:1;min-width:150px;border-radius:16px;padding:16px;color:#fff;text-align:center}
+.big b{font-size:2rem;display:block}
+.note{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:10px 12px;font-size:.85rem;margin-top:10px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600;color:#fff}
+footer{text-align:center;color:var(--mut);font-size:.8rem;padding:10px}
+/* ===== Estilo estación meteorológica ===== */
+:root{--bg:#e9edf0;--ink:#1c2b36;--mut:#5f7080;--line:#cfd8dc;--acc:#2b6f8a}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg)}
+header{background:#1c2b36;border-bottom:4px solid var(--acc);padding:20px 20px 22px}
+header .tag{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#8fb3c4;margin-bottom:4px}
+h1{font-size:clamp(1.3rem,3.5vw,1.8rem);font-weight:600;letter-spacing:.01em}
+header p{font-size:.85rem;opacity:.75}
+main{margin-top:16px}
+.card{border-radius:3px;box-shadow:none;border:1px solid var(--line);padding:16px}
+h2{font-size:1.02rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.sub{font-size:.82rem}
+.years{gap:0;border:1px solid var(--line);border-radius:3px;overflow:hidden;width:fit-content;max-width:100%}
+.years .btn{border:none;border-right:1px solid var(--line);border-radius:0;padding:8px 14px;font-variant-numeric:tabular-nums;background:#f6f8f9}
+.years .btn:last-child{border-right:none}
+.btn{border-radius:3px;font-weight:500}
+.btn.on{background:var(--acc);border-color:var(--acc)}
+.tabs{gap:0;border-top:none;padding-top:0;margin-top:12px;border-bottom:1px solid var(--line)}
+.btn.tab{border:none;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:10px 16px;color:var(--mut);font-weight:600}
+.btn.tab:hover{color:var(--ink)}
+.btn.tab.on{background:transparent;color:var(--ink);border-bottom-color:var(--acc)}
+.kpi{background:#fff;color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:3px;padding:12px 14px}
+.kpi small{color:var(--mut);text-transform:uppercase;letter-spacing:.05em;font-size:.7rem;font-weight:600;opacity:1}
+.kpi b{font-size:1.55rem;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mut);opacity:1}
+.rec{border-radius:3px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--acc);display:block}
+.rec small:first-child{text-transform:uppercase;letter-spacing:.05em;font-size:.7rem;font-weight:600}
+.rec b{font-variant-numeric:tabular-nums}
+.big{border-radius:3px}
+.big b{font-variant-numeric:tabular-nums;font-weight:600}
+.note{border-radius:3px;background:#f4f6f7;border:1px solid var(--line);border-left:4px solid #c9a227;color:#4a4a3a}
+.pill{border-radius:3px}
+input[type=date],select{border-radius:3px}
+th{background:#f1f4f6;font-size:.72rem;letter-spacing:.05em}
+td{font-variant-numeric:tabular-nums}
+tr:nth-child(even) td{background:#fafbfc}
+footer{border-top:1px solid var(--line);margin-top:10px}
+/* ===== Versión con color e interactividad ===== */
+:root{--bg:#c4dcea;--ink:#12303f;--mut:#4b6b7d;--line:#9fc0d3;--acc:#1f7ab8}
+body{background:#c4dcea}
+header{background:#0d3b5a;border-bottom:5px solid #f5b335}
+header .tag{color:#f5b335;font-weight:600}
+.chip{display:inline-block;padding:6px 12px;border-radius:4px;font-weight:600;font-size:.85rem;color:#fff;margin:10px 8px 0 0}
+.chip.lab{background:rgba(255,255,255,.14);font-weight:500}
+#ultimo{cursor:pointer}
+.card{background:#eef6fb;border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:6px;box-shadow:0 2px 6px rgba(13,59,90,.12)}
+.card.sel{background:#14527a;border-color:#14527a;border-top-color:#f5b335}
+.card.sel .years{border-color:rgba(255,255,255,.3)}
+.years .btn{background:rgba(255,255,255,.08);color:#fff;border-right-color:rgba(255,255,255,.25)}
+.years .btn:hover{background:rgba(255,255,255,.22)}
+.years .btn.on{background:#f5b335;color:#12303f;font-weight:700}
+.tabs{border-bottom-color:rgba(255,255,255,.3)}
+.btn.tab{color:#cfe3ef}
+.btn.tab:hover{color:#fff;background:rgba(255,255,255,.1)}
+.btn.tab.on{color:#fff;background:transparent;border-bottom-color:#f5b335}
+.btn{background:#fff;border:1px solid #7fa6bf;color:var(--ink)}
+.btn.on{background:#1f7ab8;border-color:#1f7ab8;color:#fff}
+.card.rain{background:#e1f0fa;border-top-color:#1f7ab8}
+.card.warm{background:#fdeee3;border-top-color:#e8743b}
+.card.sun{background:#fff4d6;border-top-color:#f5b335}
+.card.fc{background:#e0f3ea;border-top-color:#2f9e6b}
+.kpi{border:none;border-radius:6px;color:#fff;box-shadow:0 2px 6px rgba(13,59,90,.18);transition:transform .15s}
+.kpi:hover{transform:translateY(-3px)}
+.kpi small,.kpi span{color:rgba(255,255,255,.9)}
+.kpi b{font-size:1.7rem;color:#fff}
+.rec{border:none;border-left:6px solid var(--rc,#1f7ab8);background:var(--rb,#fff);border-radius:6px;padding:12px 14px}
+.rec b{color:var(--rc);font-size:1.4rem;display:block}
+.rec small.gl{color:var(--rc);font-weight:600;margin-top:4px}
+.rec.go{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.rec.go:hover{transform:translateY(-2px);box-shadow:0 3px 8px rgba(13,59,90,.2)}
+th{background:#cfe2ee;color:#12303f}
+td{background:transparent}
+tr:nth-child(even) td{background:rgba(255,255,255,.6)}
+tr:hover td{background:#ffe9a8}
+.note{background:#fff4d6;border-color:#e3c36b;border-left-color:#e0a21a;color:#5b4a14}
+input[type=date],select{background:#fff;border:1px solid #7fa6bf;border-radius:4px;padding:9px 12px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.fcw{overflow:auto}
+.fcw iframe{width:100%;max-width:820px;height:330px;border:0;display:block;margin:0 auto;background:#fff;border-radius:4px}
+.hm{display:grid;grid-template-columns:40px repeat(31,minmax(15px,1fr));gap:2px;min-width:600px}
+.hm .l{font-size:.7rem;color:var(--mut);align-self:center}
+.hm .c{aspect-ratio:1;border-radius:2px;cursor:pointer}
+.hm .c:hover{outline:2px solid #12303f;outline-offset:1px}
+.hm .c.nd{background:#d3dbe0;cursor:default}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:.75rem;margin-top:10px;color:var(--mut)}
+.lg i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-3px;margin-right:4px}
+footer{color:#32566b}
+.fcgrid{display:grid;grid-template-columns:minmax(0,830px) minmax(200px,1fr);gap:14px;align-items:stretch}
+@media(max-width:900px){.fcgrid{grid-template-columns:1fr}}
+.fcw{border:1px solid #2f9e6b;border-radius:6px;background:#fff;padding:0;overflow:auto}
+.fcw iframe{height:178px;max-width:none;width:830px;margin:0;border-radius:0}
+.live{background:#0d3b5a;color:#fff;border-radius:6px;padding:16px;display:flex;flex-direction:column;justify-content:center;border-top:4px solid #f5b335;cursor:pointer}
+.live small{color:#f5b335;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:.7rem}
+.live .lt{font-size:2.6rem;font-weight:700;line-height:1.1;margin:6px 0 2px}
+.live .lr{font-size:1.2rem;color:#8cc4e8;font-weight:600}
+.live .ld{font-size:.8rem;opacity:.8;margin-top:8px}
+/* ===== Navegación por zonas ===== */
+html.big{font-size:118%}
+:focus-visible{outline:3px solid #f5b335;outline-offset:2px}
+button,select{cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.nav{padding:12px 14px}
+.zones{display:flex;gap:10px 22px;flex-wrap:wrap}
+.zone{min-width:150px}
+.zone h3{margin:0 0 4px;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:#f5b335}
+.zone .row{display:flex;flex-wrap:wrap}
+.zone.z2{border-left:1px solid rgba(255,255,255,.25);padding-left:22px}
+@media(max-width:700px){.zone.z2{border-left:none;padding-left:0}}
+.nav .btn.tab{padding:10px 12px;min-height:44px}
+.yp{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#0d3b5a;border-radius:6px;padding:10px 12px;margin-top:12px}
+.yp.hide{display:none}
+.yp label{color:#f5b335;font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.75rem}
+.yp .btn{min-height:44px}
+#selAnio{font-size:1.2rem;font-weight:700;padding:8px 14px;min-height:44px;min-width:120px;border:2px solid #f5b335;border-radius:4px;background:#fff;color:#12303f}
+.tools{margin-top:10px;display:flex;gap:8px;justify-content:flex-end}
+.tools .btn{min-height:40px;font-size:.85rem}
+.tools .btn[aria-pressed=true]{background:#f5b335;border-color:#f5b335;color:#12303f}
+.lead{font-size:1.05rem;line-height:1.55;margin:0 0 12px}
+.alert{background:#ffe9a8;border-left:6px solid #e0a21a;padding:12px 14px;border-radius:6px;margin-bottom:18px;font-weight:600;color:#5b4a14}
+/* ===== Navegación clara en 3 pasos ===== */
+.nav{padding:14px}
+.groups{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:700px){.groups{grid-template-columns:1fr}}
+.grp{text-align:left;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.28);color:#fff;border-radius:8px;padding:12px 14px;min-height:66px;display:flex;flex-direction:column;gap:3px;font:inherit;cursor:pointer;position:relative}
+.grp b{font-size:1.12rem}
+.grp span{font-size:.8rem;opacity:.85}
+.grp:hover{background:rgba(255,255,255,.22)}
+.grp.on{background:#f5b335;border-color:#f5b335;color:#12303f}
+.grp.on span{opacity:1}
+.grp.on::after{content:"";position:absolute;left:24px;bottom:-14px;border:8px solid transparent;border-top-color:#f5b335}
+.subtabs{margin-top:16px;background:#0d3b5a;border-radius:8px;padding:12px}
+.subtabs.hide,.subtabs .row.hide{display:none}
+.subtabs .row{display:flex;gap:8px;flex-wrap:wrap}
+.nav .btn.tab{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:2px solid rgba(255,255,255,.3);border-radius:6px;background:rgba(255,255,255,.08);color:#fff;padding:8px 14px;min-height:54px}
+.nav .btn.tab b{font-size:1rem}
+.nav .btn.tab small{font-weight:400;font-size:.76rem;opacity:.85}
+.nav .btn.tab:hover{background:rgba(255,255,255,.22);color:#fff}
+.nav .btn.tab.on{background:#fff;color:#12303f;border-color:#fff}
+.nav .btn.tab.on small{opacity:1}
+.yp{margin-top:10px}
+.yp .hint{color:#cfe3ef;font-size:.8rem;flex-basis:100%}
+.here{margin-top:12px;background:#fff;color:#12303f;border-radius:6px;padding:10px 14px;font-size:1.02rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-left:6px solid #f5b335}
+.here .yr{background:#12303f;color:#f5b335;font-weight:800;padding:2px 14px;border-radius:4px;font-size:1.3rem}
+/* ===== Barra superior sencilla ===== */
+.topbar{position:sticky;top:0;z-index:50;background:#0d3b5a;border-radius:8px;padding:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;box-shadow:0 3px 10px rgba(13,59,90,.3);border-bottom:4px solid #f5b335}
+.nb{font:inherit;font-weight:700;font-size:1rem;color:#fff;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);border-radius:6px;padding:8px 16px;min-height:46px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.nb:hover{background:rgba(255,255,255,.22)}
+.nb.on{background:#f5b335;color:#12303f;border-color:#f5b335}
+.nb.yr{padding:4px 10px}
+.nb.yr label{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.nb.yr #selAnio{font-size:1rem;min-height:36px;min-width:140px;padding:4px 8px;border:2px solid #fff}
+.nb.sm{margin-left:auto;font-weight:500;font-size:.85rem;min-height:40px}
+.nb.sm[aria-pressed=true]{background:#f5b335;color:#12303f;border-color:#f5b335}
+.yp .yrbig{background:#f5b335;color:#12303f;font-weight:800;font-size:1.4rem;padding:2px 14px;border-radius:4px}
+.yp .sp{flex:1}
+.yp .tb2.on{background:#f5b335;border-color:#f5b335;color:#12303f}
+.yp .tbs{display:flex;gap:8px;flex-wrap:wrap}
+.yp{margin:0 0 12px}
+.here{margin-top:0;margin-bottom:14px}
+@media(max-width:700px){.nb{flex:1 1 45%;justify-content:center}.nb.sm{margin-left:0}}
+.nb.yr{padding:0 6px 0 16px;gap:6px}
+.nb.yr .yl{font-size:1rem;font-weight:700;text-transform:none;letter-spacing:0}
+.nb.yr #selAnio{appearance:none;-webkit-appearance:none;background:transparent url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23ffffff' stroke-width='2'/></svg>") no-repeat right 10px center;color:inherit;border:none;font:inherit;font-weight:800;font-size:1.15rem;min-width:84px;min-height:42px;padding:4px 30px 4px 6px;border-radius:4px}
+.nb.yr #selAnio option{background:#0d3b5a;color:#fff;font-weight:600}
+.nb.yr.on #selAnio{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' fill='none' stroke='%2312303f' stroke-width='2'/></svg>");color:#12303f}
+.nb.yr.on #selAnio option{background:#fff;color:#12303f}
+/* ===== Datos SAIH ===== */
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;border:3px dashed #1f7ab8;background:#fff;border-radius:10px;padding:28px 14px;text-align:center;cursor:pointer;margin-top:10px;transition:.15s}
+.drop:hover,.drop.over{background:#e1f0fa;border-color:#f5b335}
+.drop:focus-within{outline:3px solid #f5b335}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop b{font-size:1.15rem;color:#12303f}
+.drop span{color:var(--mut);font-size:.85rem}
+.msg{margin-top:10px;padding:9px 12px;border-radius:6px;font-size:.92rem;border-left:5px solid #2e8a5f;background:#e0f3ea;line-height:1.45}
+.msg.err{border-left-color:#d1453b;background:#fbe3e0}
+.msg.warn{border-left-color:#e0a21a;background:#fff4d6}
+.steps{margin:8px 0 0;padding-left:22px;line-height:1.8}
+.st{font-size:.76rem;font-weight:700;padding:2px 8px;border-radius:4px;color:#fff;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="tag">Estación N009 · SAIH · Confederación Hidrográfica del Miño-Sil</div><h1>Estación meteorológica de Porto</h1>
+<p>Estación meteorológica N009 · Registro diario de temperatura media y precipitación · <span id="rango"></span></p>
+<div id="ultimo" title="Ver este día"></div>
+</div></header>
+<main><div class="wrap">
+<nav class="topbar" aria-label="Navegación principal">
+  <button class="nb" data-n="H">Inicio</button>
+  <div class="nb yr" data-n="Y" title="Elegir año"><span class="yl">Año</span><select id="selAnio" aria-label="Elegir año"></select></div>
+  <button class="nb" data-n="D">Buscar día</button>
+  <button class="nb" data-n="R">Récords</button>
+  <button class="nb" data-n="C">Comparar años</button>
+  <button class="nb sm" id="bigTxt" aria-pressed="false">Letra grande</button>
+</nav>
+<div class="yp hide" id="yp"><span class="yrbig" id="yrbig"></span><button class="btn" id="yPrev">‹ Año anterior</button><button class="btn" id="yNext">Año siguiente ›</button><button class="btn" id="yNow">Ir al año actual</button><span class="sp"></span><span class="tbs" id="yTabs"></span></div>
+<div class="yp hide" id="rp"><label>Ver récords de:</label><span class="tbs" id="rTabs"></span></div>
+<div class="here" id="here" aria-live="polite"></div>
+
+<section id="v-inicio">
+  <div id="alerta"></div>
+  <div class="card fc"><h2>Previsión oficial · AEMET · Porto</h2><div class="sub">Predicción de la Agencia Estatal de Meteorología para los próximos días. <a href="https://www.aemet.es/es/eltiempo/prediccion/municipios/porto-id49162" target="_blank" rel="noopener">Ver la predicción completa en aemet.es</a></div><div class="fcgrid"><div class="fcw"><iframe src="https://www.aemet.es/es/eltiempo/prediccion/municipios/mostrarwidget/porto-id49162?w=g4p01000111ohmffffffw800z300x4f86d9t95b6e9r1s8n2" title="Previsión AEMET para Porto" loading="lazy" scrolling="no"></iframe></div><div class="live" id="liveBox"></div></div></div>
+  <div class='card' id='liveCard' style='display:none'><div style='display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px'><div><h2 style='border:none;margin:0'>Última medición de la estación</h2><div class='sub' id='liveSub'></div></div><button class='btn on' id='liveGo' style='display:none'>Subir datos nuevos</button></div><div class='grid kpis' id='liveKp' style='margin:12px 0'></div><div class='chart' style='height:280px'><canvas id='c-live'></canvas></div></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px"><div><h2 id="homeYT" style="border:none;margin:0"></h2><div class="sub">Así va el año en curso en la estación. Pulsa el botón para ver el año completo.</div></div><button class="btn on" id="homeGo">Ver todo el año</button></div><div class="grid kpis" id="homeKp" style="margin:12px 0"></div><div class="grid two"><div class="chart"><canvas id="c-hclim"></canvas></div><div class="chart"><canvas id="c-hacum"></canvas></div></div></div>
+  <h2 style="margin:4px 0 10px">Datos destacados de toda la serie</h2>
+  <div class="grid kpis" id="kpisHome" style="margin-bottom:18px"></div>
+  <div class="card sun"><h2>Un día como hoy</h2><div class="sub" id="hoySub"></div><div class="grid two"><div id="hoyTab" style="overflow:auto;max-height:300px"></div><div class="chart" style="height:260px"><canvas id="c-hoy"></canvas></div></div></div>
+</section>
+
+<section id="v-resumen" class="hide">
+  <div id="resumenTxt"></div>
+  <div class="grid kpis" id="kpis" style="margin-bottom:18px"></div>
+  <div class="card heat"><div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px"><div><h2 style="border:none;margin:0">Calendario del año</h2><div class="sub">Cada cuadrado es un día. Pulsa uno para ver sus datos.</div></div><div><button class="btn on" id="hT">Temperatura</button> <button class="btn" id="hL">Lluvia</button></div></div><div style="overflow:auto"><div class="hm" id="hm"></div></div><div class="lg" id="hmLeg"></div></div>
+  <div class="card"><h2>Climograma del año</h2><div class="sub">Barras: lluvia mensual (mm) · Línea: temperatura media mensual (ºC) · Pulsa un mes para abrir su detalle</div><div class="chart"><canvas id="c-clim"></canvas></div><div id="aviso"></div></div>
+  <div class="grid two">
+    <div class="card rain"><h2>Lluvia acumulada</h2><div class="sub">Cómo va sumando el año, comparado con la media de todos los años</div><div class="chart"><canvas id="c-acum"></canvas></div></div>
+    <div class="card warm"><h2>Temperatura mes a mes</h2><div class="sub">Este año frente a la media histórica</div><div class="chart"><canvas id="c-tmes"></canvas></div></div>
+  </div>
+</section>
+
+<section id="v-meses" class="hide">
+  <div class="card sun">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0;border:none;padding:0">Detalle diario</h2><button class="btn" id="mPrev">‹ Mes anterior</button><select id="selMes"></select><button class="btn" id="mNext">Mes siguiente ›</button></div>
+    <div class="sub" style="margin-top:8px">Pulsa un día de la gráfica para ver sus datos completos.</div>
+    <div class="grid kpis" id="kpisMes" style="margin:14px 0"></div>
+    <div class="chart"><canvas id="c-dia"></canvas></div>
+  </div>
+</section>
+
+<section id="v-dia" class="hide">
+  <div class="card sun">
+    <h2>Consulta por día</h2>
+    <div class="sub">Elige una fecha y mira qué tiempo hizo, y cómo fue ese mismo día en otros años.</div>
+    <div class="ctl"><button class="btn" id="dPrev">‹ Día anterior</button><input type="date" id="fecha"><button class="btn" id="dNext">Día siguiente ›</button><button class="btn" id="dRnd">Un día al azar</button><button class="btn" id="dRain">Día más lluvioso</button></div>
+    <div id="diaRes"></div>
+  </div>
+</section>
+
+<section id="v-records" class="hide">
+  <div class="card"><h2 id="recTit">Récords y valores extremos</h2><div class="sub" id="recSub"></div>
+    
+    <div class="grid two" id="recs"></div></div>
+</section>
+
+<section id="v-comp" class="hide">
+  <div class="card rain"><h2>Lluvia total por año</h2><div class="sub">2017 solo desde marzo; 2026 hasta el último dato · Pulsa una barra para abrir ese año</div><div class="chart"><canvas id="c-lluviaAnual"></canvas></div></div>
+  <div class="card warm"><h2>Temperatura media por año</h2><div class="chart"><canvas id="c-tAnual"></canvas></div></div>
+  <div class="card"><h2>Tabla resumen</h2><div style="overflow:auto"><table id="tabla"></table></div></div>
+</section>
+<section id='v-saih' class='hide'>
+  <div class='card fc'><h2>Actualización automática</h2><div class='sub'>Conecta la app con tu repositorio de GitHub: pega la dirección del archivo <b>data/saih.json</b> (puedes copiarla tal cual desde GitHub). La app lo lee sola al abrirse y cada 30 minutos.</div><div class='ctl'><input type='url' id='autoUrl' placeholder='https://github.com/USUARIO/REPOSITORIO/blob/main/data/saih.json' aria-label='Dirección del archivo saih.json' style='flex:1;min-width:260px;padding:10px 12px;border:1px solid #7fa6bf;border-radius:4px;font-size:.95rem'><button class='btn on' id='autoGo'>Conectar y cargar</button><button class='btn' id='autoOff'>Desconectar</button></div><div id='autoMsg'></div></div>
+  <div class='card sun'><h2>Subir datos de la estación (SAIH)</h2>
+  <div class='sub'>Descarga el Excel de cada señal en la web del SAIH (botón «Exportar a Excel») y súbelo aquí. Puedes subir varios a la vez. La app añade lo nuevo y no duplica lo que ya tiene.</div>
+  <label class='drop' id='drop'><input type='file' id='fSaih' multiple accept='.xls,.xlsx,.html,.htm,.csv,.txt'><b>Pulsa aquí o arrastra los archivos</b><span>Por ejemplo: N009_AITEMEX…xls (temperatura) y N009_ACPA24H…xls (lluvia 24 h)</span></label>
+  <div id='saihMsg'></div></div>
+  <div id='saihBody'></div>
+  <div class='card'><h2>Cómo descargar los datos</h2><ol class='steps'><li>Entra en la ficha de la estación N009 del SAIH y abre la gráfica de la señal que quieras.</li><li>Elige el rango de fechas, desde el último día que ya tengas.</li><li>Pulsa <b>Exportar a Excel</b>. Se descarga un archivo N009_…xls.</li><li>Súbelo aquí. Para añadir días completos al histórico hacen falta <b>temperatura</b> (AITEMEX) y <b>lluvia 24 h</b> (ACPA24H).</li></ol><div class='sub' style='margin-top:8px'>Lo que ya estaba cargado se ignora, así que no pasa nada por repetir días.</div></div>
+</section>
+</div></main>
+<footer>Datos: estación N009 · SAIH Confederación Hidrográfica Miño-Sil · Temperatura = media diaria<span id="estado"></span></footer>
+
+<script>
+// ===== DATOS (temperatura:precipitación por día; meses separados por |) =====
+const RAW={
+"2017":"||4.8;5.7;2.1:9.9;0.65:0.9;5.8:7.1;7.9:2.8;6.7;8.1;10;12.2;7.93;2.4:6.2;3.9;8.7;8.5;9;8.36;9;9.8;10.3;3.11:0.9;-0.7:10.2;-1.7:0.7;-1.14:0.4;2:0.4;1.8:14.7;4:2.5;5.5;7.3;8:5.7;5:2.6|3.96:1.4;5.9;8.4;9.3;7.7;9.5;11.6;11.55;11.96;12.5:0.7;11.75;11.81;11.16:0.1;9.5;10.68;11.93;12.4;13.2;12.3;10.7;11.41;11.93;11.9;12.1:0.6;8.1;3.1:1.2;2.2;4.47;6.54;2.66:13.4|5.31;10.2;12.8;14.7;10.3:14.4;7.59:2.2;11.5;15.9;14.6:7.8;9:25.7;7.3:23.2;7.63:36.5;7.5:4.5;10.75:0.1;14.7;15.4:1.1;13.7:7.8;7.1;7.16;11.05;17.2;15.34;18;20.3;17.6;14.2:16.1;15.45;15.1:1.4;12.9:8.2;13.1:2.1;15.9|16.3;14.52;12.32:0.3;10.8;10.1:0.1;12.7:2.4;15.2;15.6;14.48;17.75;19.09;20.23;18.69:1.8;20.26;20.15;23.15;24.49;23.67;19.7;21.7;23.6;20.7;16.75;15.48;15.3;17.6:11.2;12.7:23.4;10.9:7.4;6.8:14.5;7.83:3.9|11.18;16;19.4;20.3;17.8;15.3:3.3;15.53;17.88:0.2;16.2;14.5;17.3;18.8;19.9;19.71;20.43;22.3;17.58;17.6;14.5;14.5;12.56;12.65;14.6;16.9;15.2;17.7;17.35;17.14;18.69;14.5;13.53|14.45;15.81;17.7;19.74;17.17;16.86;15.1;12.4;10.72;10.41;14.82;16.19;19.53;19.13;16.76;19.52;18.67;16.64;17.57;18.74;22.92;19.64;20.14;16.85;16.01;17.24:2.6;15.5:2.5;16.1:0.7;14.9:0.3;12.3:5.4;12|11.68;13.14;15.6:0.6;16.7:0.4;15.7;15;14;12.96;10.41:2.8;11.18;14.5:1.4;12.5;14.1;12.3;7.7;5.52;6.5;10.7:4.2;11.3;12.7;10.8;12.48;12.86;13.1:0.3;11.5:0.1;12.4;12.4;13.2;12.85;13.48|13.1;16.3;14.9;17.7;15.74;14.39;13.28;12.4;11.7;10.8;10.1;12;12.61;13.5;17.6;15.55;11.4:9.7;7:15.4;5.2:1.9;11.07:2.3;8.73:1.8;4.65;7.82;11.41;11.4;12.89;11.2;11.12;9;7;6.2|9;10.3:6.1;8.4:9;8.38:6;5:0.6;3.9;2.7:0.1;3.88:0.7;3.64;7;3.25;3.3:0.1;2.57;3.6;6.2;5.73;5.26;4.84;3.8;3.57;2.8;6.7;9.6:0.4;8.64:33.6;5.1:6.6;-0.5;-0.9;-1;-1.6:0.1;-2.8|-0.55:3.2;-2.4;-3.12;-1.7;-1.57;-1.44;3.15:12.5;7.18:11.3;6.9:4.1;7.3:68.7;-0.3:20;-0.8:1.7;2.9:1.8;7.2:13.3;2.52:4.4;0.85:0.2;-2.9;2.7;4.6;1.5;1.8;1.8;2.45;1.92;3.4:11.9;1.8:21;1.2:17;4.4:27.2;7.56:6;7.55:0.4;4.1:11.1",
+"2018":"4.2:0.9;7.3:5.3;9.4:1.7;7.1:1.1;2.5:16.9;-1.31;-0.1:1.7;-2.4;0:4.2;1.1:10.6;0:7.3;-0.87;1.34:11.7;-0.8:0.3;-1.5:0.3;4.7:1;4.4:0.3;2.1;1.53;4.2;6;2.1;1.5;2.1:0.1;2.1:14.2;0.08:0.7;2.14;3.2;4.1;2.7;2.3|0.4:6.2;-1.17:0.4;-0.1:10.8;-0.9:0.8;-1.5;-2.9;-1.9;-3.5;1.12:5.5;-0.05:0.2;4.2:13.7;-1.7;0.3:16;5.4:6.9;7.5:1.6;7.24:6.2;4.15:0.1;2.5;4.1;4;0.9;0.3;-0.04;-1.1;1;4.05;-0.3:0.3;2:13.2|3.4:40;0.4:13.2;1.55:13.3;1.8:0.9;1.29:17.7;0.07:9.4;0.45;4.18:0.6;6.63:28.8;5.33:17.7;2.04:18.9;2.8:7.1;5:0.9;4.52:45.8;1.2:5;0.56:2.2;0.73:2.3;1.1:1.6;-0.4:5.4;-0.44:6.9;-0.76;0.97;3.41:17.7;-0.5:20.9;0.93;2.8:0.2;7.2;3.12:1.1;1.3:3.3;-0.85:9;1.14:3.2|5:0.9;6.1:7.5;3.6:29.7;4.1:13.5;5.6;6.03:3.2;3.58:2.3;3.8:3.2;3.4:6.7;1.4:14.6;1.48:1.2;3.2:0.3;4.38:0.1;7.19:0.1;6.68:0.6;6.9;9.8;10.08;13.4;13.08;11.53:0.1;11.6:0.2;14:18.9;13.3;12.3;12.21;7.88;4.39:0.1;2.2:3.4;2.4:1|4.68;4.88:2.3;9.2:0.3;9.35;11.94;14.57;14.6:0.1;13.6;10.7;10.57;11.03:0.9;4.79:0.3;3:2.5;8.2:2.3;12.5;12.34;12;12.03:0.1;13.1:1.7;11.1:5.1;12.01;12.4:0.6;14.2;11.6:4.5;10.49:7.6;9.41:24.1;10.54;10.1:4.9;11.1:9.6;10.6;10.5|9.25:1.3;12.03:0.5;10.39;7.7:24.1;8.1:9.5;10.7:2.2;10.6:9.8;10.25:30.8;8.42:0.7;10.17:13.2;10.44:0.8;11.65:1.1;11.7;14.6;15.21;15.97;16.94;18.69;18.75;18.88:3.1;19:4.2;20.7;22.3;22.24;23.1;21.88;17.38;14.99:0.3;15.95:1.2;13.49:55.8|12.3:13.2;12.8:1.3;14.2;13.2:0.4;14.6;15.33:0.1;14.08:16.1;16.75:2.9;18;19.1;16.7:11.5;16.2;17.58:13.3;16.61;14.6:11.9;15.33;16.5;17.1;15.8;13.82;13.61;15.5;19.2;17.32;19.4;17.4;14.91;15.74;14.57;15.67;16.2|18.62;21.86;23.19;22.07;20.88;21.2;14.5;14.36:1.2;12.4;14.95;17.24;16.19;14.56;16.24;17.79;16.96;15.45;15.98;16.61;18.06;18.45;18.82;17.71;14.56;13.2;16.38;17.86;18.37:3.6;15.73;16.86;17.41|19.15;19.55;18.14:1.8;15.48;12.97:20.1;11.7:3.9;13.93:1.1;14.03:4;13.83;14.6;16.07;17;15.8;16.23;17.34;16.2;15.9;14.5;14.4;14.7;12.76;15.77;16.3;16.5;15.1;15.2;14.65:14.8;14.64;15.08:1.9;13.74|10.3;10.7;15.2;12.8;12.05;7.23;6.1;8.4;8.44;10;11.05:14.1;11.05;15.63;7.11:22.6;6.6:1.6;6.3;7:1.1;10.6:1.6;12.21;13.35;13.23;10.57;12.2;8.8;8;8.43;3.28:3.1;-0.22:4;0.55:1.4;2.72:2.1;4.46:1.2|4.1:3.6;8.65:7.3;5.22;4:12;2.51:26.8;4.5:12.3;4.1:14.4;3.5:8.7;4.5:6.5;8.12:30.9;5.9:47.5;2.2;3.3;7.8;9.2:0.6;9.31;8.82;8.25:5;6.94:4.6;4.6:13.9;2.1:9.9;2.9:7.1;2.41:5.8;4.27:15.9;3.2:5.8;2.3:9.6;1.9;2.5;4.5:6.9;1.88:0.3|3.91:0.4;4.9;8.9:0.3;6.8;7.38;5.5;3.74:0.3;4.65;5;3.8;3.9;2.7:1.6;2.2:22.3;2.2:3.7;6.04:23.7;3.6:22.4;1.9;3.3:9.2;3:6.9;4.8:0.7;6.13:0.3;6.76;3.1;3.31;6.2;3.1;3.9;2.26;3.49;4.67;3.55",
+"2019":"2.9;2.12;5.76;4.83;1.61;-0.22;0.77;1.01;1.29;-1.39;-1.51;-1.83;-0.25;2.3;2;0.21;0.98:2.8;-1.22:0.4;1.32:28.4;2.12:1.4;1.47:0.1;0.84:20.1;4.14:17.7;5.8:2.3;2.15;2.15;1.29:4.9;2.71:4.9;2.12:16.8;0.84:16.6;6.12:55.1|-0.41:23.2;-1.73:3.9;-2.91;-0.1;2.64;2.73;3.39;0.71:0.2;3.82;4.54:6.8;2;2.83;3.03;5.96;5.84;5.9;5.67;3.48:6.1;1.03;2.63;6.29;7.94;7.93;7.1;7.34;8.61;8.88;4.11|5.42:0.3;6.85;5.26:6.9;4.57:0.2;5:7.4;2.84:52.2;1.74:1.1;5.24;8.47;6.85;7.28;5.37:1.2;1.52:0.2;3.02;6.58;7.23;3.02;1.68;4.54;5.23;5.62;5.42;7.35;9.03;8.46;8.93;10.64;8.96;7.95;7.21;7.19|7.13:0.4;5.11;1.38:1;0.17:1.5;0.88:2.7;0.18:16.1;1.78:5.4;4.02:8.4;2.21:15.3;3.71:10.5;3.89;5.79;9.17;11.4;9.24:17.4;6.61;9.29:9.2;6.68:6.5;8.28:0.3;13.82;10.99;7.82:1.7;2.93:5;1.96:19.8;1.07:15.2;4.3:3.3;7.6;11.39;12.63;12.6|10.48;10.35;9.81;10.8;10.16;10.93;9.03;7.72:8.7;7.74:7.1;12.46:1.5;11.65;14.23;15.26;16.66;16.8;8.38:6.9;4.22:29.5;4.17:4.2;6.53;7.74;10.69;13.27;12.07;10.41;12.09;13.98;12.74;11.12;13.65;17.39;19.55|18.61;15.15;15.2;9.33:1.8;5.92:9.1;5.5:17.9;5.63:3.9;8.12;8.91;8.61;8.35;7.52;7.64;7.63:1.1;10.85;12.93;14.24;11.86:10.1;13.07:1.4;10.61:5.4;12.84;16.09;13.68:12.4;14.09:2.8;12.27:0.3;17.21;18.46;19.79;20.91;20.29|17.99;18.31;19.74;19.21:0.6;17.48;16.22;16.26;13.32:66.3;15.01;18.09;19.96;21.2;18.98:5.7;17.88;17.99;19.76;18.31;16.8;19.2;17.6;17.75;21.39:0.5;21.32;21.01;16.8:0.1;13.62;12.78:2.6;13.81;12.15;12.7;14.14|16.19;17.76;18.71;17.5;17;16.08;14.32:7.2;17.22:6.7;15.06:5.6;13.29;11.7:0.2;10.71;13.64;15.33;16.32;17.49;17.35;13.31:1.8;12.21;14.24;16.95;18.75;18.13;18.5;14.63:12.6;15.19:0.3;15.18;16.83;17.76;18.23;17.88|14.69;17.47;17.12;15.85;13.27;12.79;13.95;13.99;11.67:0.4;9.46;11.93;15.7;18.4;17.91;15.94:0.2;15.18;15.96:8.6;14.34:1.4;13.9:1.6;15.28:0.1;12.9:14.5;10.91:0.1;10.58;12.85:0.8;11.31;10.71;9.47;9.92;11.31:0.1;14.9:0.2|11.1:0.4;11.2;11.35;13.43:0.1;11.38;10.69;12.23;13.11;9.23;9.76;12.55;14.56;12.32:1.6;7.35:24.7;5.85:1.2;8.55:11.1;11.43:9.9;8.64;7.53:45;4.4:19.8;2.85:3.2;5.16:0.7;5.56:1.1;6.89:1.3;7.49;11.29;11.29;11:2.2;11.4:1.6;11.73:6.4;11.69:3.8|13.07:9.3;9.38:15.7;7.35:10.1;6.82:14.9;4.59:14.8;5.68:7.6;1.67:17.8;0.92:5.8;3.57:16.3;1.76:19.1;5.46:2.1;3.85:28.9;6.8:18.9;0.09:44.3;-0.87:3;-0.04:0.2;1.84:19.3;1.72;0.9:1.5;3.1:4.7;2.78:4.3;4.6:34.2;2.13:31.2;4.1:4.7;7.35:1.9;7.89:9.5;5.78:8.4;7.83:14.3;6.2:3.4;6.93:13.7|3.66:6.2;4.4;-0.48;1.51;2.56;2.42;3.56;6.04:8.3;4.21;2.12;2.45:12.4;4.91:57.7;7.61:3.4;5.96:1.2;6.13:24.6;3.7:50;0.56:2.8;4.57:24.6;6.29:96.5;4.26:29.4;6.23:28;4.62:26.7;4.16;7.32:0.1;9.19:0.7;1.81;2.69;3.69;4.56;3.3;2.15",
+"2020":"1.3;0.98;2.44:1;-0.2;2.48;1.58;1.77;3.26;4.2:1.3;1.29:0.1;-0.52;-0.72;0.03;4:1.7;6:14;6.3:19.2;2.61:8.6;3.63:13.9;2.8;0.5;3.5;4.5:0.1;3.1;3.58;1.72;1.2;5:22.3;5.9:5.3;7:15.7;6.7:2.5;8.86:7|9.54:5.1;9.48:0.2;7.4;6.2;4.8;4.2;4.75;6.04:5.6;6;8.86;6.6;7.6;7:0.1;5.36;4.88;6.88:0.5;5:8.4;0.2;1.8;3.9;4.98;6.03;7.2;6.57;4.4:4.5;2.7:0.4;5.7;5.02;4.77:6.3|5.2:21;1.9:20.2;6.2:15.8;8.1:3.2;4.5:23.4;1.11:8;5.34:2.1;3.9:0.1;5.95;8.74;9.48;9.19;8.39;6.82;2.77:3.9;1.68:0.5;8.22;9.63;9.7;7.86:2.5;6.08:3.4;6.21:8.4;5.8;8.58;7.18;4.93;2.43;4.25;5.84;2.15;0.12:4.9|3.81:7.2;6.34;7.4;7.2;8.28:13.6;8.5:2.5;10.2:0.8;10.18;11.1:9.6;9.74:8.3;9.9;8.9:4.5;7.9:4.8;9.5:3.1;6.6:13.3;6.8:25.6;7.1:23.8;6.3;7.2;7;8.3;8.2;9.4;10.8;9.7:7.5;7.6:2;6.24:4.7;6:0.9;6.8:0.9;6.8:3.1|11.02:9.1;12.66:0.4;14.3;14.6:3.1;10.2:0.1;11.6;15.58:0.2;13.96:5.2;10.25:7.9;8.7:1.4;8.5:3.9;10.1:3.9;10.2:0.3;9.4:7.1;9.21:7.9;9.62;12.2;13.9;15.4:10.4;16.3;17.4;16.58;15.78;17.4;15.8:17;16.8;18.8;17.8:2.5;17.99;16.97;15.5:12.7|15.7;16.1:4.7;14:0.8;10.1;11.69;9.41;10.9;10.31;10.05;12.35;8.5:3;6.37:24;8:0.2;7.6:0.4;9.9;9.9:2;11.1;11.1;12.26;14.55;14.4;17.7;20.4;18.4:43.6;17.3:0.4;13.52;15.55;15;17;20|16.35;13.34;13.21;15.82;20.2;21.4;21.8;19.6;19.9;18.88;20.74;21:0.5;19.23;17.8;18.3;19.9;20.85;20.18;20.9;19.56;19.5;21.6;19.7;17.15;18.31;19.59;20.65;19.09;21.29;20.1:12;19.79|17.1;15.32;15.5;17.16;19.4;21.28;21.65;21.81;20.84;19.01;18.6:3.9;12.2:6.1;12.6;14.23;11.73;11.28:0.3;13.69:8.4;15.04:5.5;15;16.74:9.6;12.96;13.44;14.51;16.3;16.87;17.3;17.81;13.79;9.84:0.4;8.65;12|14.5;14.4;16.4;17.73;16.93;16.5;13.6;14.5;15.18;16.75;16.55;17.38;19.29;17.52;14.75;14.7:0.8;15.5:16.5;13.21:5;12.59:3.7;12.9:17;12;10.9:0.3;13.16:4.7;10:2;6.25:3.6;7.84:5.7;11.3:1.7;9.9;12;10.4|9.4:0.4;5.35:47;4.83:6.3;6.24:10.4;8.3:1.7;12.7:2.6;13.9:0.2;11.9;9.82;8.6;6.43;6.1;9.3:1.4;5.69:1;6.07;3.48;6.2;9.6;11.6:22.8;9.9:46.7;8.54:31.2;8.1:3.6;6.98:0.1;7.01:3.3;6.3:31.7;3.33:2.5;6.6:4.2;7:1.9;4.34;6.31;9.57|12:0.1;11.49:8.2;4.5;3;6.43:18.7;9:19.9;8.22:3.7;8.9:16.8;7.69:3.5;4.1;6.4;6.7;6.98;9.18;10.8:7.7;6.3;7.4;10.6;7.7;5.19;6.71;4.1;4.5;3.86;4.7:19.3;5.86:6.9;7.06:0.5;6.53;5.78:1.8;6.1|3.8;3.7;0.3:7.6;-1.31:8.8;-1.32:8.6;0.13:8.9;2.85:28.2;0.15:18;0.9:7.3;5.7:32.3;8.36:58.2;5.22:0.2;7.9:1;5.8:9.9;2.7:2.5;3.7:27.9;-0.1;4.15:3.3;4.88:7.7;4.05:4.7;8.13:7.8;9:0.1;5.42:4.9;0.8;-2.16;-2.77;-1.05:13.1;0:14;-1.3:11.7;-0.65:1.9;0.67:15.4",
+"2021":"-1.92:2.7;-2.18;-1.87:2.1;-3.2:1.2;-8.13;-7.2;-7.2;-6.71;-2.39;-1.3;-5.3;-3.8;-2.9;-2.2;-3.22;-1.39;-0.3;0;1.9;3.33:39.5;4.7:13.8;2.09:20.6;3.51:19.9;3.6:1.6;7.07:30;8.5:12.8;9.2:0.2;8.3;8.13:0.8;3.44:22;5.9:17.9|6.9:0.3;6.99:16.4;5:16;3.2:2;2.92:8.2;2.98:1.5;-0.8:7.2;2.2:12.5;1.9:32.8;2.3:6.7;6.9:11.7;4.86:11.7;3.68;5.8;7.1;5.9:3.6;6.3:1.4;5.4:24.7;6.35;5.93:47.9;2.6:15.9;2.1;4.8;7.34;6:5;7.33;5.97;6.3|5.4:15.6;6.2:2.3;6.6;7.6;8.04;4.35;4.1;3.1;4.8;4.5;7:0.9;3.21:1.4;2.67:1.4;4.7:1.3;5.8;9.7;9.66;4.97;1.81:1.1;3.56;5.1;5.5;7.7;6.6;5.8;4.15;5.22;7.28;10.1;11.3;14.25|12.6:1;7.72:11;9.25;9.35;9.4;8.4;7.5;8.7;7.18:4.2;7.21:3.7;6.7:0.5;5.1;6.4:9.1;8.7;10.2;8.91;6.47;7.4;8.7:4.3;6.7;5.2:6.9;7.99:1.4;10.27;10.58:3.1;8.6:19.1;8.31:1.3;9.2;8.1:2.2;4.6;4|3.93;3.49:0.8;7;8.6;11.1;8.8;11.71;12.4;7.1:6.4;4.2:6.5;4.1:2.1;6.8:5.4;7.6:8.5;8.55;9.83:1.6;10.9:2.8;9.8;11.5:0.3;13.5;13.39;9.46;5.84:0.8;7.4;8.2:0.8;9.57;13.2;14.6;16.26;16.09;17.23;17.3|14.4;12.7;11.9;10.6;14.2;15.2;16.4;15.9;15.8;17.5;18.23:24.2;16.8:0.1;17.3:9.8;16.1:9.1;18:0.2;15.5:39.5;11:16.8;12.5:11.8;11.48:0.5;8.98:7.8;8.93:11.5;10.21:3.7;10.2;12.88;15.7;15.32;11.7;8.1:0.3;11.6;14.6|15.69;14.68:5.6;15.47:0.5;13.26;15.5:0.5;12.7;10.9:1;13.3;16.41;16.41;18.2;10.2:0.2;12.8;14.7;17.1;18.87;19.98;19.2;19.2;19.3;19.43;19;14.61;13.79;14.62;15.4;14.7;15.07;17.4;14.42;12.1|11.32:3.6;15.06:10.4;13.15;16.1:7;14.9;12.36;12.5:1.9;13.05;13.83;16.9;18.9;19.1;20.22;19.82;17.55;15.26;15.14;15.33;16.57;17.1;15.38;17.68;19.26;19.39;18.83;18.94:17.3;18.85:0.1;17.33;17.12;16.43;15.85:4.7|14.2:16.1;14.1:9.3;14.37;13.53;17.7;19.7:0.7;16.2:9.8;13.2:3.1;14.1:3.2;14.32;14.2;16;14.8:5.4;13:9.8;12.7:9.9;13.1;11.22:7.7;8.2;9.34;9.6;9.5;9.8:3.5;14.3;13.77:17.7;11.05:10.3;12.6;13.6:0.1;12.58:0.4;9;11.07|11.35;10.88:1;8.4:29;7.7:0.9;10.8:1.6;11.1;12.1;12.05;12.18;10.66;11.02;9.38;9.6;8.6;7.99;9.98:4.1;12.2;14.9:0.1;15.6;12.7:2.3;8.3;5.04;5.53;6.3:0.7;5.9;6;6;6.1:6.9;8.43:13.1;10.53:1.8;11.1:48.8|6.3:1.5;5.5:20.3;2.3:6.6;2.9:0.4;1.15;0.99;3.1;6.6;5.9;4.7;3.7;4.92;5.96;3.8;2.1;2.2;2.2;2.24;3.9;6.97;3.8;2:0.7;3.21:4.7;1.7:1.2;2.8;1.65:2.4;0.41:19.4;0.47:9.8;3.6:5.3;1.8|4.3:12.1;1.1:10.4;3.6:2.1;5.35:7.7;2.34:10.2;5.1:9.2;6.27:27.6;-0.3:17;3.9:25.2;5.96:22.5;5.8:0.3;3.1;3.6;3.6;6.5;5.1;3.75;1.12;3.36;5.4:0.6;7.7:3.7;7.9:4;8:9.6;5.45:5.4;6.24:2.3;6.72:14.4;7.35:3.5;7.88:1.6;7.3:0.2;6.16;7.4",
+"2022":"10.6;6.67;6.2;3.7:19.1;1.8:10.1;2.2;2.27:0.2;-1.04:2.3;6.55:14.6;6.6:2.5;2.9;2.8;1;-0.09;-1.42;0.1;0.6;0.6;0.78;0.9;-0.51;1.12;0.3;-0.9;-0.1;1.96;2.2;4.71;2.06;1.9;1.9|5.55;10.82;4.5;2.07;1.11;1.1;3.8;4.21;4.2;4.3;5.3:0.4;5.05;1.5:6.8;1.1:8.7;1.5;5.6;7.2;2.34:0.1;1.27;2.5;4.7;5.7;6;4.68;4.25;3.82;4.83;5.67|6.4:6.2;4.6:1.1;3.4:15.7;1.99;1.63;1.1;1.3;1.9:4.6;3.8:8.5;5.9:7.9;3.08:21.3;1.45:8.9;2.2:4.2;3.9:10.7;9.35;8;4.6;6.95;7.07;6.8;6.9:4.7;6.5:5.5;5.6:1.6;6.8;8.35:0.2;8.01:0.2;8.68;9.5;7.67:1.3;4.7:0.4;2.1:10.7|1.16;0.73;-0.6:0.1;0.7;3.9;5;4.9:1.1;6.07:9.8;6.43;10.1;7.5:23.3;5.6:10.8;7.23:0.3;8.32;11.18;12.74;10.9;8.6;4.1:4;3.3;3.5;3.52:12.6;2.78:3.8;4.8;6.9;7:2.8;6.4:0.4;8.4;11.55;12.15|10.95;6.78:1.2;8.9;10.3;11.88;12.28;13.45;14.3;15.6;16.22;14.9;14.5;14.99;13.69:14.6;11.8:0.3;13;13.3:0.1;15.2;15.5;19.13;21.32:0.5;14.3:3.7;10.5:2;6:0.2;10.6;14.9;16.66;18.77;17.8;11.3;14:0.5|13.2:4.5;11.6:2.6;12.56:3.6;11.61:3.3;12.5;12.2:0.1;14;14.4:1.7;17.4;19.58;19.35:6.4;21.67;21.75;21.42;19.6:4.5;21.82:2.7;23.84;21.7;11.4:4.3;9.48;9.7:1.5;9.2:11.6;10.2:3.7;10.82:0.1;10.46:0.4;9;10.7;13.9;10.1;11.13|13.63;18.17;15.6:9.4;15.9:11.7;17.2:3.2;17:0.1;18;18.83;21.1;21.6;23;25.4;24.1;23.72;26.25;22.37;26.7;23.7;16.1;17.7;21.6;18.33;20.03;20.87;16.7;16.4;16.8;17.1;17.7;21.11;22.49|23.34;25;22.4;21.1;20.43;22.87;21.2;21.3;22.7;22;23.1;20.8;18.67;15.17;14.82;12.55:12.2;12.33:6.6;12.19;16.58;18.38;17.68;19.06;22.17;21:0.9;18.13;19.16:3.1;20.33;19.8;17.85:5.2;17.2;14.2|14;14.11;14.41;10.6;12.9:1.3;12.9:3.5;11:1.4;14.5;14.53;16.35;17.9;16:5.5;14.2:45.6;13.8:15.1;13.6;14.92;16;14.8;15.8;15.9;15.1;13.8;11.29;11.01;6.3;7;10.6;9.8:1.6;8.4:22.7;8.19|10.15;12.3;13.4;12.9;11.6;13.4;17.04;12.09;12.3;12.1:6.4;10.45:4.7;11.27;11.1;11.65;10.54;11.6:0.6;12.65:11.9;14:0.6;10.98:29.9;9.1:14.5;9.3:2.1;9.83:36.9;8.89:31.1;9.7:2.8;11:21.4;12.8:0.1;13.9:1.3;12.45:16.9;10.77:45.4;8.4:0.3;9.29:19.9|3.3;4.8;7.4:2.3;4.64;3.94;6.9:0.4;7:1.5;8.8:10;8.2:2.8;8.6:0.2;5.31;8.93:0.1;9.7:2.4;7.8:2.4;8.2:6.1;8.4:14.6;8:4;3.13:13.8;2.31:15.3;8.8:15.8;6.2:29.8;5.4:16.4;8.5:33.4;6.7:28.3;4.28;2.57;3.35:12.2;3.6:2;3.7;2.2:6.6|1.3;-0.92;-1.96;-1.17:3.5;3.8:0.3;6.2:1;5.05:0.3;5.7:7.3;5.77:0.5;4.65:0.2;3.5:6.4;8.3:30.3;9.4:6.2;6.7:12.9;5:1.8;4.08;4.55;6.2;7.1:8.8;8.1:24.2;7.6:1.8;9.6:2;8.68:0.4;7.8:0.7;6.83:30.4;6.96:2.2;7.05:0.9;4.34:5.3;6.76:25.6;8.7:8.1;7.01:5.6",
+"2023":"6.8:68.7;1.4:0.4;-1;1.6;1.29;-0.75;5.18:26.5;6:20.2;2.6;3.4:0.2;4:13;0.9;4.92;6.5:1.9;1.6:5;4.8:42.8;0.3:27;-2.3:23.9;1:40.1;4.89:14.6;4.43:4.6;-1.4;-1.8;-1.9;-1.9;-0.8:4.1;0.4;-1.54;-3;-2.5;-0.2|0.5;2.9;3.33;3.08;3.2;5.1;1:0.6;0.7:0.4;0.7;1.27;2.78;1.7;5.7;5.6;5.6;4.4;4.93;6.44;7.7;9.2:1.2;5.4:1.9;4.9:2.4;-0.99:1.4;-2.17;0.29:4.6;0.68;-2.4;-3.2|-2.6:0.1;-1.6;0.35;1.45;0.2:4.7;4.5:2;5.5:1.1;8.3:32.3;6.5:9.3;8.33:0.1;8.93:0.8;9.9:0.2;4.9:5.9;5.2:0.3;7.2;9.4:2.4;5.04:11.7;5.87:1.7;6.78;7.2;7.3;7.1;7.8:1.6;7.97:16.6;4.1:1.5;5.36:0.4;6.2;10.3;12.1;9.5;8.48:1.9|6.1:1.5;4.9;6.2;7.9;8.25;9.8;10.15;10.97;10.93;10.1;9.8;4.6:5.7;2.8:3.6;7:6.8;9.1;10.5;12.2;11.2;11.6;10.7;7.78:12.7;5.79:2.1;8.9:2.8;10.2;11.7;13.3;14.8;16.34;13.29:0.9;11.87|12.8;14.4;15.6:7.7;9.5:1.8;11.32;10.38:5.1;12.1;13.2;12.3:4.4;7.2;6.5;6.41;6.75;9.1;9.8;8.6;11.1;9.6;8.39;8.53:0.1;9.74;11.7:9;11.7:0.2;14.2;14.2;10.09:12.8;13.18:6.1;12.4:27.9;12.9:5.5;13.2:23.9;12.2:6.9|11.4:17.8;12.35:3.6;12.83:13.6;12.7:4.6;13.3:5.4;15.8;14.5:9.7;14.1:22.8;13.2:27.3;13.2;13.5:0.2;13.5:3.6;12.3:1.8;14.6;17;18.2;17.29;16.4:0.3;14.5:0.9;14;12.7:3.9;15.2;18.64;21.05;20.6;17.3;19.6;19.4;13.6;13.22|17.3;19.3;18.5;13.8;15.7;15.9;16.77;14:0.6;13.3;17.4;17.1;16.4;16.4;16.53:0.2;13.71:0.3;11.4;16.6;18.4;16.91;15.22;15.25;15.94;15;13.2:0.1;14.2;16.7;17.3;16.59;17.7:0.7;16.4;16.9|17.6;15.7:1.1;13.2;13.05;16.56;17.3;19.1;21.3;21.4;18;19.25;18.66;16.99;15.83;16.45;17.21;17.12;17.84;19.39;19.97;22.06;23.75;25.79;22.2;15.62;12.21;11.74;13.7;14.4;14.7;15|14.43;11.7:39.1;13.73:13.8;15.08:1.2;14.22:0.1;16.45;17.73;17.4;14.75:10.9;13.82:3.8;13.44:4.3;13.31;13.28;14.7;14.79:17.9;12.2:15;11.13:12.1;11.79:3.2;11.16;10.59;10.5:14.9;9.35:0.4;9.52;11.78;12.64;13.98;14.34;14.17;15.19;15.87|16.8;16.78;12.83;15.56;13.68;14.95;16.78;15.43;14.97;13.69;13.08;14.7;11.98:9.8;11.25:13.1;10.61:7.3;12.33:4;14.22:62.5;12.05:20.7;9.77:34.9;6.37:38.1;5.9:2.4;7.64:0.2;6.41:7.2;6.49:9.1;10.8:12.4;10.53:89.9;7.19:9;8.66:54.4;8.21:17.4;5.6:8.1;7.46:0.8|8:27.6;4.4:48.4;4.68:23.5;7.3:33;4.2:19.7;2.5:5.6;3.3:5.6;6.1:9.3;5.7:0.6;6.8:13.8;11.6:3.2;11.5:1.6;11.2:2.6;10.7:2.5;11.9:4.6;10.9:0.7;7.77;8.71;6.7;5.2;3.9;2.8;6.3;4.95;5.05;4.4;6.4:4.1;8.7:6;9.5:12.8;4.9:24.1|1.55:4.6;1.48:1;1.5:5.2;3.8:8.8;0.46;-0.07;5.8:29.6;4.2:6.8;8.57:5.8;10.4:2.1;9.4;7.9:23.3;2.7:10.4;2.9;1.62;1.92;0.9;0.6;1.3:1.9;4.5:4.6;3.3;0.83;0.27;0.43;0.87;0.75;2.85;6.4:6.9;6.07:2.6;4.11:0.1;2.61:9.1",
+"2024":"0.7;6.8:30.2;5.4:3.1;1.2:15.3;0.48:8.1;0.63:1.1;-2.8;-2.4:0.6;3.2:2.6;1.6:17.9;-2.1;-0.49;4.97:9.8;7.2:27.7;8.7:13.6;7.5:22.7;6.8:28.7;5.1:9.5;3.23;-1.03;3.9;7.5:0.1;6.7;6.7;6.45;5.38;8.12;10.2;9.5;6.2;6.1|5.6;7.22;7.27;4.6;4.9;4.6;4.2:1.1;6.4:12.5;5.32:24.8;0.57:13.1;2.1:5.3;6.9:3.7;8.3:1.1;11.1;9:18.2;5.87:0.2;4.86;7.4;8.2;6.4;6.1;4.8:11;-0.43:15.5;0.3:17.9;5.1:37.9;0.4:21.1;1.3;2.1;0.7:9.8|1.9:4.6;0.63:33.6;0.01:2.5;3.1:8.5;2.3:0.6;2.6;2.3:16.2;0.84:24.4;0.16:4.3;1.8:22.4;3.4:2;5.1;7.5;7.1:3.6;8.41:3.1;7.74;10.5;9.5;10.3;8.5;12.6:8.5;14.92;12.72;9.4;3.3:1.5;-0.9:3.2;1.6:20.5;1.56:30.7;2.1:5.8;1.9:12.5;1.82:3|1.8:9.7;4.9:15.5;7.2:1;9.4;12.77;10.78:12.1;7.9;4.1:24.1;4.4:0.6;8.7;13.1;16;16.58;16;12.9;11.2;9.8;10.4;11.85;11.41;11.3;9.8;6.1;6.4;6.4:2.2;5.08:6;2.64:11;4.32;5.21;5.38:4.6|1.9:11;2.99:4.4;5.11:2.2;8.38:2.5;8.5:44.1;6.8;9.2;13.5;12.9;13.66;13.69;11.9;8.4:9.7;5.3:19.7;4.5:2.9;4.8:7.1;6.33:1.4;6.79:10.8;6.9:1.9;8.8;8.2:2.5;7.5:1;8.3;12.08;12.92;13:0.1;11;14.5;15.7;17;15.62|12.94;13.3;15.3;16.2;17;17.5;19.68:29.7;14.15:38.3;13.5:0.1;14.3;12.7;12.4;13.4;13.66:3.1;10.44;13.1;12.8:6.6;11.9:31.3;9.8:5.1;9.5:1.6;12.46;12.63;16.5;19.3;19.6;19.6;20;18.45:34.8;14.6;13.9:0.3|15.6;17.4;18.2;19.6;20.15;13.2;13.7;15.2;14:13.1;17:1.2;17.3;16.6;16.27;16.1;15.2:8.1;13.48;17.84;18.7;19.23;16.15:0.1;14.8;18.8;21.6;21.62;20.2;18.92;19.75;21.9;20.8:0.2;20.1:17.9;20.3|19.01;16.25;18.08;19.6;18.2;17;19.1;21.1;21.7;23.88:0.2;23.1;18.8;15.2:0.5;15.72;16.57;18.38;17.89;19.77;18.8;16.54;19.71;17.7;16.86;15.12;13.49;16.59;18.16;16.83;16.21:7.5;16.5;17.81|16.13;14.4;13.7;13.4;9.2:0.5;7.15:3.6;10.88:13.8;10;11.51;13.5;11.3:1.4;13.2;10.11;12.37;13.1;14;15;14.4;12.7;12.25:8.6;11.73:5.3;9.6;8.9;10.7:0.9;13.3:21.8;12.8:64.3;7.45:4.9;6.16;10.5;13.7|12.9:1.6;14.5:47.4;14:2.5;12.83;13.17:11.7;12.9:25.4;10.5:4.9;10.2:14.5;11.9:61.5;8.3:1.5;8.51:6.4;13.13:3.7;12.9;13.2:1.2;14.2:6.5;11.8:30.9;7.6:6.9;8.9:0.8;10.89:3;11.43;11.8;8.7;11.8;11.4:1;5.93:5.4;4.25:4.6;4.5:0.2;11.1;12.9;12.2:0.7;10.95:0.7|11.25:5.6;8.82;9.5;10.5;12:0.7;11.7;9.6;11.11;7.11:3.1;11:21.2;6.4;3.4;3.1:3.3;8.7:2.1;9.28:4;9.23:1;7.3;7.4;5.8;7.4:0.5;7.4:15.5;3.21:2.8;8.94;11:15.2;5.7:24.1;5.2;3.64;7.4;10.04:1.8;9.32:0.3|9.4:0.5;7.4:0.7;3.7:10.1;5.9:0.6;6.49;9.47:0.2;5.4:3.8;1.53:0.8;0.82:0.8;-1;-0.6:0.2;0.4;-1.23;-2.12;-1.4;3.8;6.5:0.1;8.4:4.9;5.1:16.5;-2.19;-1.01;2.5:0.7;3.6;4.36;6.15;3.8;3.38;0.94;0.15;-1.47;-2.92",
+"2025":"-0.5;1.33;4.02:13.3;5.71;6.73:49.6;2.2:12.4;3.9:4.5;6.6:18.2;7.1:7.7;8.13:1.1;9.04:5.7;2.4;0;-0.2;0.2;2.8;2.25;-1.78;-0.6:4.8;5:1;7.1:11.5;6.4:17.8;5.1;6.43:2.5;3.98:8.9;5.9:45.9;3.2:26.5;0.4:15.5;1.8:14;0.7:6.6;-0.07|3.93;2.8:11.3;1.2;1.1;1.5;2.6;3:14.5;-0.16:1.2;5.4:0.7;6:9.1;5.3:3.3;3.9:2.6;6.4:0.4;5.5;8.07;5.6:0.5;3.4;7.4;7.4:0.1;8;7.59:20.7;4.11:4.1;3;5.4:11.2;4.3:4.4;2.1;3.1:2;5.71:0.1|5.77;0.4;3.9:3.3;6.2:0.4;6.5:3.8;6.1:6.2;6.04:20.7;3.04:33.9;3.1:3.2;2.6:12.8;4.4:2.7;2.7;3.1;0.01;1.08;1.2;2.7;5.7:0.6;6.8:0.5;6.5:11.6;3.43:32.2;1.18:15.5;1.2:0.7;4.4:7.2;5.3;6.6;5.9;6.12;6.8;9.06;14|11.7;8.6:3.5;6:2.4;6.86:15.5;7.35:2.8;7;9.5;11.4;13.4;13.3;10.7:4.6;9.51:10.5;9.4;5.6:11.1;1.3:13.3;1.98:7.2;4.7:0.9;6.66:24.5;1.12:26.3;4.8:4.5;6.6:4.1;8.2:0.7;9.5;13.2;11.16;9.28;10;4.5;13.6;10.2:16.2|7.68;10.34:3.5;9.13:8.4;8.64:11.7;7.09:2.9;6.45;8.8;8.5;6.51:21.4;3.93:19.3;4.7:3.5;5.06:14.3;7.4:1.4;7.8;8:7.7;11.51;12.47;12.9:3.9;9.2:0.3;12.4;12.1;11.8;11.83;13.9;13.9;12.4;15.3;17.3;18.9;19.55;18.4|16.4;13.4;12.4;12.4;13;13.22;12.97;15.7;19.3;20.8;18.5:5.4;14;15.62;12.74;15.1;19;21.1;23.1;19.8:0.2;23.87;19.54;18.1;19.6:0.6;16.9:7.4;16.1;16.7;19.81;21.77;21.9:1.2;22.1|22.3:1.4;20;23.1:4.9;22.4;20.63;18.4;18.1;18.2;20;20.5;16.63;17.27:0.2;16.6;16.7;18.4;22.1;19.9;15.4;15.71;13.1:0.8;14.5;15.1;15.4;13.52;16.72;17.83;17.6;17.8;17.9;19.3;19.05|18.79;21.5;22.2;22.5;22;22.7;22.75;21.78:2;22.32;24.3;22.6;23.16;22.03:4.1;21.22;23.3;22.42;22.11;17.75;13.35;14.04;14.15;16.46;17.95;19.15;19.67;17.56;12.3;11.91:1.3;12.75:2.2;15.91:1.3;13.23:6.2|10:3.6;11.5;12.6;12.2;14.23;18.11;15.4:0.1;11.8;9:0.8;13.1:3.1;11.3:0.5;12.57:0.1;12.15;17.9:0.1;13;14.5;16.7;17.7;20.18:0.7;15.15:0.1;7.4:3;7.6;7.8;9.5;9.4;10.68;9.45:1.1;13.6:0.6;12.2;12.2|12.7;13.9;13.32;11.86:0.9;10;12.7;12.8;12.9;12.8:0.3;11.03;11.58;13.2;13.8:0.6;12.3:0.2;12.2;12.7;11.78;11.64;12.8:14.3;10.1:5.7;12.4:10.9;12.8:13.3;8.3:6.3;7.96:5.3;7.95:1.6;5.7;5.9;8:7;9:7.7;6.3:0.3;10.22:35.2|8.57:16.7;5;7.1;11.2:0.1;8.7:64.3;5.7:2.5;7.47:18.6;5.15:0.4;3.5;7.8:1.9;9.2:0.6;9.2:15.9;9.4:84.1;6.86:25.9;5.94:15.2;5.8:16.6;5.9:8.9;2.8;3;1.1;0.72;-0.15:2.2;5.7:2.2;6.6:13.7;2.6:1.1;1.85;1.15;0.87;3.47:11;2.44:2.1|0.78:2.3;1.56:8.9;1.45:2.1;3.42:17.5;6.3:4.4;9.78:22.1;7.6:0.4;7.34:0.7;7.44:5.2;5.76:0.7;5.85:0.3;4.25:9.4;5.47;2.5;3.95:8;3.3:7.6;2.5;2.9:3.5;3.55:3.2;2:3.9;-0.4:12.2;0.2:3.9;1.1:6.7;2.34;-2.9;-3.45;1.04;3.7;1.6;0.08;-1.22",
+"2026":"0.11:0.7;5.53:4.9;6.01:0.3;3.7:0.5;-1.89;-1.6;0.9:3.5;3.3:9.5;2.5:4.9;0.71:1.5;4:1.4;5.8:0.8;3.9:21.7;3.8:0.9;2.7:4;1.19:2.2;-1.03;1.2:0.6;0.5:0.2;0.1:0.1;3.7:18.7;1.5:4.2;-1.07:15.9;-1.21:3.9;1.3:6.1;3.5:24.9;0.9:31.3;0.4:5.6;3.9:13.1;2.55:16.5;1.6:3.9|4.8:11.5;2.5:32.4;0.5:6.9;3.1:14.5;4.2:36.6;1.21:10.2;0.37:7.5;1.2:8.9;5.4:19.6;8.5:20.2;7.1:20.6;4.4:0.5;2.21:30.7;0.53:0.6;4.3:0.7;7.6:6.9;7.2:0.7;3.9:30;0.8:34;3.18;4.79;5.7;6.9;9.9;9;8.7;4.62;2.64|4.5;7.7;8.8;8;3.8:1.8;2.6:1.5;3.24:4.3;4.6;2.9:5.9;4.9:1.9;6.1:1.3;6.5;3.8:0.8;3.97:1.7;6.6;7.9;7.8;8.8;8.9;10.07;10.11;8.2;8.1;8.3;8.2;6.4;7.72;5.63;5.8;7;9.98|8.74;7.38;9.37;11.08;11.8;13.5:5.2;9.5:23.7;9.2:2.7;12.8;16.33:0.1;7.71:0.1;2.6;3.5:1.9;8.3:1.7;8.6;10.5;11.93;13.76;15.3;13.5;13.6:2.3;12.7;14.1:0.3;14.14:0.2;12.04:7.2;12.7:6.1;11.2:6.6;11.9:3;9.9:5.4;10.51:0.2|10.9;9.62:6.2;8.2:7.3;6.1:7.2;5.6:1.9;7.2:0.1;8.2:2.1;6.99:16.4;7.11:19.7;6.9:8.1;8.1:19.8;8:6.1;9.7;5.6;5.58:3.5;6.24;8.4;9.2;11;13.3;17.7;18.66;15.35:5.2;18.7:4.2;19.3;19.3;20.7;21.6;19.32;17.77;16.05|16.95;13.5;10.6;10.62;10.76;14.01;15.3;13.3;12.7;13;16.2;18.96;19.42:0.1;18.5:8.1;18.3:0.3;18:1.7;18.8:4;20:0.1;20.99;20.21;24.4;24.6;25.1;23.6;17.8:3.5;17.83;17.53;15.1;19.6;19.6|19;20;22.49;22.11;22.76;23.2;23.3;21.7;21.2;20.38;23:0.6;18.2;16.2;18;17.8;17.1;16.06;18.37;19.8;19.4;19.9;20.9;19.6;14.7;14.96:9;15.8;19.6;22.2;21;19.4;17.56|19.55;18.8;18.5;17.1;18.2;18.88;19.58;19.23:0.5;17.11;18.8;21.03;21.74;22.7;21.73;19.76:20;19.34;21.42;22.68;20.72;16.56;13.8;17.46;18.38;14.63:38.8;14.3:3.3;11.92:14.5;9.83:14.5;11.36:0.3;13.8;15.8;13.49|15.8;17.1;19.5;20.21;21.46:0.6;19:8.1;17.8;14.4:12.5;13.5:0.1;13.2;15.37;17.01;17.8;18.6;16.8;14.7;10.3;12.27;14.3;16;17;17.2;16.5;17.4;14.69;14.36;15.7;14.4:0.1;14.9:5.9;12.9:3.8|9.8:0.6;12.6:0.1;12.98:0.1;10.6:0.2;12.7:0.1;12.5;10.5:0.1;9.6;8.39;10.93;12.79;14.18;13.29;14.7;14.4;12.93;11.79:6.2;8.5:0.2;5.5:0.2;4.3:0.1;6:0.7;4.7;6.46;4.58;8.7;8.6;8.1:0.1;9.5;9;8.22;8.23|6.96;6.1;3.1;1;0.6;4.38;9.07:2.7;10.61:9.3;10.6:46.3;9.7:18.9;9.6:23.1;8.1:29;8.52:33.8;7.94:17.1;7.7:35.7;9.2:4.2;10.7:12.8;9.2:18.9;4.9;6.36;7.82;4.56;3.06;3.97:16.2;2.14:19;3.96:3;6.2;7.67:1.5;6.81:0.8;3.3|1.9;0.5;3;3.03;3.16;3.22;4.36;3.75;0.76;0.07;2.45;1.51;1.4;0.9"
+};
+// 2017: enero y febrero solo existen como dato mensual (sin detalle diario)
+const SOLO_MES={2017:{1:{t:1.34,p:27},2:{t:4.0,p:210.2}}};
+
+const MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const MCORTO=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+// ===== Preparar datos =====
+const D=[]; // {y,m,d,t,p,date}
+for(const y in RAW){RAW[y].split("|").forEach((ms,mi)=>{if(!ms)return;ms.split(";").forEach((c,di)=>{const [t,p]=c.split(":");D.push({y:+y,m:mi+1,d:di+1,t:parseFloat(t),p:p?parseFloat(p):0,date:new Date(+y,mi,di+1)})})})}
+let YEARS,byY,ult;
+function reindex(){D.sort((a,b)=>a.date-b.date);YEARS=[...new Set(D.map(x=>x.y))].sort((a,b)=>b-a);byY={};YEARS.forEach(y=>byY[y]=D.filter(x=>x.y===y));ult=D[D.length-1]}
+reindex();
+const sum=a=>a.reduce((s,x)=>s+x,0), avg=a=>a.length?sum(a)/a.length:null;
+const f1=n=>n===null||n===undefined||isNaN(n)?"–":n.toFixed(1).replace(".",",");
+const f2=n=>n===null||isNaN(n)?"–":n.toFixed(2).replace(".",",");
+const fd=x=>`${x.d} de ${MES[x.m-1].toLowerCase()} de ${x.y}`;
+document.getElementById("rango").textContent=`Datos desde marzo de 2017 hasta el ${fd(ult)}`;
+function monthly(y){const r=[];for(let m=1;m<=12;m++){const a=byY[y].filter(x=>x.m===m);if(a.length)r.push({m,t:avg(a.map(x=>x.t)),p:sum(a.map(x=>x.p)),n:a.length});else if(SOLO_MES[y]&&SOLO_MES[y][m])r.push({m,t:SOLO_MES[y][m].t,p:SOLO_MES[y][m].p,n:0,solo:true});else r.push({m,t:null,p:null,n:0})}return r}
+function stats(a){const t=a.map(x=>x.t);const mx=a.reduce((b,x)=>x.t>b.t?x:b,a[0]),mn=a.reduce((b,x)=>x.t<b.t?x:b,a[0]),ll=a.reduce((b,x)=>x.p>b.p?x:b,a[0]);
+ return{n:a.length,tm:avg(t),mx,mn,ll,pt:sum(a.map(x=>x.p)),dl:a.filter(x=>x.p>=1).length,hel:a.filter(x=>x.t<0).length,cal:a.filter(x=>x.t>20).length}}
+function rachas(a,cond){let best={n:0,i:0},cur=0,st=0;a.forEach((x,i)=>{if(cond(x)){if(cur===0)st=i;cur++;if(cur>best.n)best={n:cur,i:st}}else cur=0});return best.n?{n:best.n,ini:a[best.i],fin:a[best.i+best.n-1]}:null}
+function tc(t){ // color por temperatura
+ if(t<=0)return"#6366f1";if(t<6)return"#3b82f6";if(t<12)return"#06b6d4";if(t<18)return"#22c55e";if(t<22)return"#f59e0b";return"#ef4444"}
+// ===== Estado y UI =====
+let Y=2026,TAB="inicio",MS=new Date().getMonth()+1,ALCANCE="anio";
+const charts={};
+function mk(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg)}
+const TABS=[["inicio","Inicio","H"],["resumen","Resumen del año","Y"],["meses","Mes a mes","Y"],["dia","Buscar día","D"],["recS","Serie histórica","R"],["recY","Año","R"],["comp","Comparar años","C"],["saih","Datos SAIH","S"]];
+const SEC={inicio:"inicio",resumen:"resumen",meses:"meses",recY:"records",recS:"records",dia:"dia",comp:"comp",saih:"saih"};
+const TDESC={inicio:"Previsión y último dato",resumen:"Cifras y gráficas del año",meses:"Día a día de cada mes",recY:"Máximos y mínimos del año",dia:"Busca una fecha concreta",comp:"Compara unos años con otros",recS:"Máximos y mínimos de siempre"};
+const LAST={};
+const up=()=>window.scrollTo({top:0,behavior:"smooth"});
+document.querySelector(".nb.yr").onclick=e=>{if(e.target.id==="selAnio")return;TAB=LAST.Y||"resumen";render();up()};
+document.querySelectorAll("button.nb[data-n]").forEach(b=>b.onclick=()=>{const g=b.dataset.n;TAB=LAST[g]||TABS.find(t=>t[2]===g)[0];render();up()});
+const mkb=(k,l,host)=>{const b=document.createElement("button");b.className="btn tb2";b.dataset.k=k;b.textContent=l;b.onclick=()=>{TAB=k;render();up()};document.getElementById(host).appendChild(b);return b};
+mkb("resumen","Resumen del año","yTabs");mkb("meses","Mes a mes","yTabs");
+mkb("recS","Serie histórica 2017–2026","rTabs");const rYb=mkb("recY","Año","rTabs");
+const sa=document.getElementById("selAnio");YEARS.forEach(y=>{const o=document.createElement("option");o.value=y;o.textContent=y;sa.appendChild(o)});
+sa.onchange=()=>{if(!sa.value)return;Y=+sa.value;if(!["resumen","meses","recY"].includes(TAB))TAB="resumen";render();up()};
+document.getElementById("yPrev").onclick=()=>{const i=YEARS.indexOf(Y);if(i<YEARS.length-1){Y=YEARS[i+1];render()}};
+document.getElementById("yNext").onclick=()=>{const i=YEARS.indexOf(Y);if(i>0){Y=YEARS[i-1];render()}};
+document.getElementById("yNow").onclick=()=>{Y=YEARS[0];render()};
+const sel=document.getElementById("selMes");MES.forEach((m,i)=>{const o=document.createElement("option");o.value=i+1;o.textContent=m;sel.appendChild(o)});
+sel.onchange=()=>{MS=+sel.value;render()};
+const fe=document.getElementById("fecha");fe.min="2017-03-01";fe.max=`${ult.y}-${String(ult.m).padStart(2,"0")}-${String(ult.d).padStart(2,"0")}`;fe.value=fe.max;fe.onchange=()=>render();
+
+const KC={"Temperatura media":"#e8743b","Lluvia total":"#1f7ab8","Días de lluvia":"#2a8c9c","Día más caluroso":"#d1453b","Día más frío":"#4f5fc4","Día más lluvioso":"#17608f","Días de helada":"#6b5fd0","Días cálidos":"#d9922b","Temp. media":"#e8743b","Lluvia":"#1f7ab8","Más cálido":"#d1453b","Más frío":"#4f5fc4","Más lluvioso":"#17608f"};
+function kpi(l,v,s,c){const col=KC[l]||"#1f7ab8";return`<div class="kpi" style="background:${col}"><small>${l}</small><b>${v}</b><span>${s}</span></div>`}
+function render(){
+ ALCANCE=TAB==="recS"?"todo":"anio";
+ const z=TABS.find(t=>t[0]===TAB)[2];
+ document.querySelectorAll(".tb2").forEach(b=>b.classList.toggle("on",b.dataset.k===TAB));rYb.textContent="Año "+Y;
+ Object.values(SEC).forEach(s=>document.getElementById("v-"+s).classList.add("hide"));
+ document.getElementById("v-"+SEC[TAB]).classList.remove("hide");
+ LAST[z]=TAB;
+ document.querySelectorAll(".nb[data-n]").forEach(b=>b.classList.toggle("on",b.dataset.n===z||(b.dataset.n==="Y"&&TAB==="recY")));
+ 
+ 
+ 
+ document.getElementById("yp").classList.toggle("hide",z!=="Y");document.getElementById("rp").classList.toggle("hide",z!=="R");document.getElementById("yrbig").textContent=Y;
+ const tl=TABS.find(t=>t[0]===TAB)[1];
+ document.getElementById("here").innerHTML=z==="H"?`Estás en: <b>Inicio</b> · año ${YEARS[0]} en curso`:z==="Y"?`Estás viendo: <b>${tl}</b> del año <span class="yr">${Y}</span>`:TAB==="recS"?`Estás viendo: <b>Récords</b> · serie histórica 2017–${ult.y}`:TAB==="recY"?`Estás viendo: <b>Récords</b> del año <span class="yr">${Y}</span>`:z==="S"?`Estás viendo: <b>Datos SAIH</b> · sube las descargas de la estación y revisa qué se ha añadido`:z==="D"?`Estás viendo: <b>Buscar día</b> · datos de todos los años (2017–${ult.y})`:`Estás viendo: <b>Comparar años</b> · 2017–${ult.y}`;
+ sa.value=String(Y);
+ document.getElementById("yPrev").disabled=Y===YEARS[YEARS.length-1];
+ document.getElementById("yNext").disabled=Y===YEARS[0];
+ document.getElementById("yNow").disabled=Y===YEARS[0];
+ ({inicio:rInicio,resumen:rResumen,meses:rMeses,dia:rDia,recY:rRecords,recS:rRecords,comp:rComp,saih:rSaih})[TAB]();
+ countUp();
+ try{localStorage.setItem("portoClima",JSON.stringify({y:Y,tab:TAB,big:document.documentElement.classList.contains("big")}))}catch(e){}
+}
+Chart.defaults.font.family="system-ui,sans-serif";
+function rResumen(){
+ const a=byY[Y],s=stats(a),mo=monthly(Y);
+ document.getElementById("resumenTxt").innerHTML=resumenTexto(a,s);
+ document.getElementById("kpis").innerHTML=
+  kpi("Temperatura media",f1(s.tm)+" ºC","media de los días registrados","linear-gradient(135deg,#f97316,#ef4444)")+
+  kpi("Lluvia total",f1(s.pt)+" mm","litros por m²","linear-gradient(135deg,#0ea5e9,#2563eb)")+
+  kpi("Días de lluvia",s.dl,"con 1 mm o más","linear-gradient(135deg,#38bdf8,#6366f1)")+
+  kpi("Día más caluroso",f1(s.mx.t)+" ºC",`${s.mx.d} ${MCORTO[s.mx.m-1]} (media diaria)`,"linear-gradient(135deg,#f59e0b,#dc2626)")+
+  kpi("Día más frío",f1(s.mn.t)+" ºC",`${s.mn.d} ${MCORTO[s.mn.m-1]} (media diaria)`,"linear-gradient(135deg,#6366f1,#1e3a8a)")+
+  kpi("Día más lluvioso",f1(s.ll.p)+" mm",`${s.ll.d} ${MCORTO[s.ll.m-1]}`,"linear-gradient(135deg,#0284c7,#0f172a)")+
+  kpi("Días de helada",s.hel,"temperatura media bajo 0 ºC","linear-gradient(135deg,#818cf8,#4338ca)")+
+  kpi("Días cálidos",s.cal,"temperatura media sobre 20 ºC","linear-gradient(135deg,#fb923c,#b91c1c)");
+ let av="";if(Y===2017)av=`<div class="note">Nota: de 2017 solo hay detalle diario desde marzo. Enero (1,34 ºC · 27 mm) y febrero (4,00 ºC · 210,2 mm) aparecen como dato mensual y no entran en los días, récords ni totales de arriba.</div>`;
+ else if(Y===ult.y)av=`<div class="note">Nota: el año está en curso: hay datos hasta el ${fd(ult)}. Los totales son hasta esa fecha.</div>`;
+ document.getElementById("aviso").innerHTML=av;
+ drawHeat();
+ mk("c-clim",{data:{labels:MCORTO,datasets:[
+  {type:"line",label:"Temperatura (ºC)",data:mo.map(x=>x.t),borderColor:"#ef4444",backgroundColor:"#ef4444",yAxisID:"y1",tension:.35,pointRadius:4},
+  {type:"bar",label:"Lluvia (mm)",data:mo.map(x=>x.p),backgroundColor:"rgba(14,165,233,.75)",borderRadius:6,yAxisID:"y"}]},
+  options:{responsive:true,maintainAspectRatio:false,scales:{y:{title:{display:true,text:"mm"},beginAtZero:true},y1:{position:"right",title:{display:true,text:"ºC"},grid:{drawOnChartArea:false}}},onClick:(e,el)=>{if(el.length){MS=el[0].index+1;TAB="meses";render();window.scrollTo({top:0,behavior:"smooth"})}},onHover:(e,el)=>{e.native.target.style.cursor=el.length?"pointer":"default"}}});
+ // acumulada vs media
+ const acum=(arr)=>{let c=0;return arr.map(x=>x.p===null?null:(c+=x.p))};
+ const others=YEARS.filter(y=>y!==Y&&y!==2017&&y!==2026).map(y=>monthly(y).map(x=>x.p||0));
+ const media=MCORTO.map((_,i)=>avg(others.map(o=>o[i])));let c=0;const mediaAc=media.map(v=>(c+=v));
+ const mine=mo.map(x=>x.p);let c2=0;const mineAc=mine.map((v,i)=>(v===null||(mo[i].n===0&&!mo[i].solo))?null:(c2+=v));
+ mk("c-acum",{type:"line",data:{labels:MCORTO,datasets:[{label:String(Y),data:mineAc,borderColor:"#2563eb",backgroundColor:"rgba(37,99,235,.15)",fill:true,tension:.3,pointRadius:3},{label:"Media 2018–2025",data:mediaAc,borderColor:"#94a3b8",borderDash:[6,5],pointRadius:0,tension:.3}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,title:{display:true,text:"mm acumulados"}}}}});
+ const tm=MCORTO.map((_,i)=>avg(YEARS.filter(y=>y!==Y&&y!==2026&&monthly(y)[i].t!==null).map(y=>monthly(y)[i].t)));
+ mk("c-tmes",{type:"line",data:{labels:MCORTO,datasets:[{label:String(Y),data:mo.map(x=>x.t),borderColor:"#ef4444",backgroundColor:"#ef4444",tension:.3,pointRadius:4},{label:"Media histórica",data:tm,borderColor:"#94a3b8",borderDash:[6,5],pointRadius:0,tension:.3}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{title:{display:true,text:"ºC"}}}}});
+}
+function rMeses(){
+ sel.value=MS;const a=byY[Y].filter(x=>x.m===MS);
+ if(!a.length){document.getElementById("kpisMes").innerHTML=`<div class="note">No hay detalle diario de ${MES[MS-1]} de ${Y}.</div>`;if(charts["c-dia"]){charts["c-dia"].destroy();delete charts["c-dia"]}return}
+ const s=stats(a);
+ document.getElementById("kpisMes").innerHTML=
+  kpi("Temp. media",f1(s.tm)+" ºC",MES[MS-1]+" "+Y,"linear-gradient(135deg,#f97316,#ef4444)")+
+  kpi("Lluvia",f1(s.pt)+" mm",s.dl+" días con lluvia","linear-gradient(135deg,#0ea5e9,#2563eb)")+
+  kpi("Más cálido",f1(s.mx.t)+" ºC","día "+s.mx.d,"linear-gradient(135deg,#f59e0b,#dc2626)")+
+  kpi("Más frío",f1(s.mn.t)+" ºC","día "+s.mn.d,"linear-gradient(135deg,#6366f1,#1e3a8a)")+
+  kpi("Más lluvioso",f1(s.ll.p)+" mm","día "+s.ll.d,"linear-gradient(135deg,#0284c7,#0f172a)");
+ mk("c-dia",{data:{labels:a.map(x=>x.d),datasets:[
+  {type:"line",label:"Temperatura media (ºC)",data:a.map(x=>x.t),borderColor:"#ef4444",backgroundColor:"#ef4444",yAxisID:"y1",tension:.3,pointRadius:3,pointBackgroundColor:a.map(x=>tc(x.t))},
+  {type:"bar",label:"Lluvia (mm)",data:a.map(x=>x.p),backgroundColor:"rgba(14,165,233,.75)",borderRadius:4,yAxisID:"y"}]},
+  options:{responsive:true,maintainAspectRatio:false,onClick:(e,el)=>{if(el.length)goDay(Y,MS,a[el[0].index].d)},onHover:(e,el)=>{e.native.target.style.cursor=el.length?"pointer":"default"},scales:{x:{title:{display:true,text:"Día del mes"}},y:{beginAtZero:true,title:{display:true,text:"mm"}},y1:{position:"right",title:{display:true,text:"ºC"},grid:{drawOnChartArea:false}}}}});
+}
+function rDia(){
+ const [yy,mm,dd]=fe.value.split("-").map(Number);const out=document.getElementById("diaRes");
+ if(!yy){out.innerHTML="";return}
+ const mismo=D.filter(x=>x.m===mm&&x.d===dd);const hoy=D.find(x=>x.y===yy&&x.m===mm&&x.d===dd);
+ let h=`<div style="margin-top:16px;font-weight:700">${dd} de ${MES[mm-1].toLowerCase()} de ${yy}</div>`;
+ if(hoy){const ic=hoy.p>=10?"⛈️":hoy.p>=1?"🌧️":hoy.p>0?"🌦️":hoy.t>20?"☀️":"⛅";
+  h+=`<div class="dayres"><div class="big" style="background:${tc(hoy.t)}"><b>${f1(hoy.t)} ºC</b>temperatura media</div><div class="big" style="background:${hoy.p>0?"#0ea5e9":"#94a3b8"}"><b>${f1(hoy.p)} mm</b>precipitación</div>${hoy.tx!==undefined?`<div class='big' style='background:#d1453b'><b>${f1(hoy.tx)} ºC</b>máxima real</div><div class='big' style='background:#4f5fc4'><b>${f1(hoy.tn)} ºC</b>mínima real</div>`:''}</div>`}
+ else{const sm=SOLO_MES[yy]&&SOLO_MES[yy][mm];h+=`<div class="note">No hay dato diario para esa fecha${sm?" (solo dato mensual).":"."}</div>`}
+ if(mismo.length){const mt=avg(mismo.map(x=>x.t)),mp=avg(mismo.map(x=>x.p));
+  h+=`<h2 style="margin-top:8px">Ese mismo día en otros años</h2><div class="sub">Media de los ${mismo.length} años con dato: ${f1(mt)} ºC · ${f1(mp)} mm de lluvia</div>
+  <div class="grid two"><div style="overflow:auto"><table><tr><th>Año</th><th>Temp.</th><th>Lluvia</th></tr>${[...mismo].reverse().map(x=>`<tr${x.y===yy?' style="background:#ffd966;font-weight:700"':""}><td>${x.y}</td><td><span class="pill" style="background:${tc(x.t)}">${f1(x.t)} ºC</span></td><td>${x.p?f1(x.p)+" mm":"—"}</td></tr>`).join("")}</table></div>
+  <div class="chart" style="height:260px"><canvas id="c-mismo"></canvas></div></div>`}
+ out.innerHTML=h;
+ if(mismo.length)mk("c-mismo",{data:{labels:mismo.map(x=>x.y),datasets:[{type:"bar",label:"Temp. (ºC)",data:mismo.map(x=>x.t),backgroundColor:mismo.map(x=>tc(x.t)),borderRadius:6},{type:"line",label:"Lluvia (mm)",data:mismo.map(x=>x.p),borderColor:"#0ea5e9",backgroundColor:"#0ea5e9",yAxisID:"y1"}]},options:{responsive:true,maintainAspectRatio:false,scales:{y1:{position:"right",beginAtZero:true,grid:{drawOnChartArea:false}}}}});
+}
+function rRecords(){
+ const all=ALCANCE==="todo";const a=all?D:byY[Y];
+ document.getElementById("recTit").textContent=all?"Récords de la serie histórica 2017–2026":"Récords del año "+Y;
+ document.getElementById("recSub").textContent=all?"Serie histórica completa: de marzo de 2017 al "+fd(ult):"Registro del año "+Y+(Y===ult.y?" (hasta el "+fd(ult)+")":"");
+ const s=stats(a);const ref=x=>all?fd(x):`${x.d} de ${MES[x.m-1].toLowerCase()}`;
+ const seca=rachas(a,x=>x.p===0),llu=rachas(a,x=>x.p>=1),frio=rachas(a,x=>x.t<0),calor=rachas(a,x=>x.t>20);
+ // mes más lluvioso / seco
+ let meses=[];if(all){YEARS.forEach(y=>monthly(y).forEach(r=>{if(r.n>=25)meses.push({y,m:r.m,t:r.t,p:r.p})}))}else monthly(Y).forEach(r=>{if(r.n>=25)meses.push({y:Y,m:r.m,t:r.t,p:r.p})});
+ const mll=meses.reduce((b,x)=>x.p>b.p?x:b,meses[0]),mse=meses.reduce((b,x)=>x.p<b.p?x:b,meses[0]),mca=meses.reduce((b,x)=>x.t>b.t?x:b,meses[0]),mfr=meses.reduce((b,x)=>x.t<b.t?x:b,meses[0]);
+ let ri=0;const PAL=["#1f7ab8","#d1453b","#4f5fc4","#17608f","#b98322","#e8743b","#3f7fcf","#a8742a","#2a8c9c","#6b5fd0","#d9582b","#2e8a5f"];const GO=[s.ll,s.mx,s.mn];
+ const R=(ic,tit,val,det)=>{const i=ri++,c=PAL[i%PAL.length],g=GO[i];return `<div class="rec${g?" go":""}" style="--rc:${c};--rb:${c}1f"${g?` onclick="goDay(${g.y},${g.m},${g.d})"`:""}><small>${tit}</small><b>${val}</b><small>${det}</small>${g?`<small class="gl">Ver este día ›</small>`:""}</div>`};
+ const rr=(r,u)=>r?`${r.n} ${u}`:"—";const rd=r=>r?`del ${r.ini.d}/${r.ini.m}/${r.ini.y} al ${r.fin.d}/${r.fin.m}/${r.fin.y}`:"";
+ document.getElementById("recs").innerHTML=
+  R("🌧️","Día más lluvioso",f1(s.ll.p)+" mm",ref(s.ll))+
+  R("🔥","Día más caluroso (temp. media)",f1(s.mx.t)+" ºC",ref(s.mx))+
+  R("🥶","Día más frío (temp. media)",f1(s.mn.t)+" ºC",ref(s.mn))+
+  R("🌊","Mes más lluvioso",f1(mll.p)+" mm",MES[mll.m-1]+" "+mll.y)+
+  R("🏜️","Mes más seco",f1(mse.p)+" mm",MES[mse.m-1]+" "+mse.y)+
+  R("☀️","Mes más cálido",f1(mca.t)+" ºC",MES[mca.m-1]+" "+mca.y)+
+  R("❄️","Mes más frío",f1(mfr.t)+" ºC",MES[mfr.m-1]+" "+mfr.y)+
+  R("🌵","Racha más larga sin lluvia",rr(seca,"días"),rd(seca))+
+  R("☔","Racha más larga lloviendo (≥1 mm)",rr(llu,"días"),rd(llu))+
+  R("🧊","Racha más larga de helada (media <0 ºC)",rr(frio,"días"),rd(frio))+
+  R("🌡️","Racha más larga de calor (media >20 ºC)",rr(calor,"días"),rd(calor))+
+  R("📆","Días con lluvia (≥1 mm)",s.dl+" de "+s.n,f1(100*s.dl/s.n)+" % de los días")+extraRec(a,R);
+}
+function extraRec(a,R){const w=a.filter(x=>x.tx!==undefined);if(!w.length)return '';const mx=w.reduce((b,x)=>x.tx>b.tx?x:b),mn=w.reduce((b,x)=>x.tn<b.tn?x:b);return R('','Máxima real registrada',f1(mx.tx)+' ºC',fd(mx))+R('','Mínima real registrada',f1(mn.tn)+' ºC',fd(mn))+`<div class='note' style='grid-column:1/-1'>Las máximas y mínimas reales salen de las mediciones cada 15 minutos que subes desde el SAIH (${w.length} días por ahora). El resto de récords usa la temperatura media diaria.</div>`}
+function rComp(){
+ const ys=YEARS.filter(y=>y!==2017).reverse();const comp=YEARS.map(y=>({y,s:stats(byY[y])}));
+ const full=YEARS.filter(y=>y>2017&&y<2026);
+ mk("c-lluviaAnual",{type:"bar",data:{labels:ys,datasets:[{label:"Lluvia (mm)",data:ys.map(y=>stats(byY[y]).pt),backgroundColor:ys.map(y=>y===2026?"rgba(14,165,233,.45)":"rgba(14,165,233,.85)"),borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},onClick:(e,el)=>{if(el.length){Y=ys[el[0].index];TAB="resumen";render();window.scrollTo({top:0,behavior:"smooth"})}},onHover:(e,el)=>{e.native.target.style.cursor=el.length?"pointer":"default"}}});
+ mk("c-tAnual",{type:"line",data:{labels:ys,datasets:[{label:"Temp. media (ºC)",data:ys.map(y=>avg(byY[y].map(x=>x.t))),borderColor:"#ef4444",backgroundColor:"rgba(239,68,68,.15)",fill:true,tension:.3,pointRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+ document.getElementById("tabla").innerHTML=`<tr><th>Año</th><th>Días</th><th>Temp. media</th><th>Lluvia</th><th>Días lluvia</th><th>Máx.</th><th>Mín.</th><th>Más lluvioso</th></tr>`+comp.map(({y,s})=>`<tr style="cursor:pointer" onclick="Y=${y};TAB='resumen';render()"><td><b>${y}</b></td><td>${s.n}</td><td>${f1(s.tm)} ºC</td><td>${f1(s.pt)} mm</td><td>${s.dl}</td><td>${f1(s.mx.t)}</td><td>${f1(s.mn.t)}</td><td>${f1(s.ll.p)} mm (${s.ll.d}/${s.ll.m})</td></tr>`).join("");
+}
+// ===== Interactividad extra =====
+const pad=n=>String(n).padStart(2,"0");
+const iso=dt=>`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
+function goDay(y,m,d){fe.value=`${y}-${pad(m)}-${pad(d)}`;TAB="dia";render();window.scrollTo({top:0,behavior:"smooth"})}
+function shiftDay(n){const dt=new Date(fe.value+"T00:00:00");dt.setDate(dt.getDate()+n);const s=iso(dt);if(s<fe.min||s>fe.max)return;fe.value=s;render()}
+document.getElementById("dPrev").onclick=()=>shiftDay(-1);
+document.getElementById("dNext").onclick=()=>shiftDay(1);
+document.getElementById("dRnd").onclick=()=>{const x=D[Math.floor(Math.random()*D.length)];fe.value=`${x.y}-${pad(x.m)}-${pad(x.d)}`;render()};
+document.getElementById("dRain").onclick=()=>{const x=D.reduce((b,z)=>z.p>b.p?z:b,D[0]);fe.value=`${x.y}-${pad(x.m)}-${pad(x.d)}`;render()};
+document.getElementById("mPrev").onclick=()=>{MS=Math.max(1,MS-1);render()};
+document.getElementById("mNext").onclick=()=>{MS=Math.min(12,MS+1);render()};
+document.addEventListener("keydown",e=>{if(["INPUT","SELECT"].includes(e.target.tagName))return;const i=YEARS.indexOf(Y);if(e.key==="ArrowLeft"&&i>0){Y=YEARS[i-1];render()}if(e.key==="ArrowRight"&&i<YEARS.length-1){Y=YEARS[i+1];render()}});
+const ue=document.getElementById("ultimo");
+ue.innerHTML=`<span class="chip lab">Último dato registrado · ${fd(ult)}</span><span class="chip" style="background:${tc(ult.t)}">${f1(ult.t)} ºC</span><span class="chip" style="background:#1f7ab8">${f1(ult.p)} mm</span>`;
+ue.onclick=()=>goDay(ult.y,ult.m,ult.d);
+const lb=document.getElementById("liveBox");lb.innerHTML=`<small>Estación N009 · último dato</small><div class="lt">${f1(ult.t)} ºC</div><div class="lr">${f1(ult.p)} mm de lluvia</div><div class="ld">${fd(ult)} · media diaria. Pulsa para ver el día.</div>`;lb.onclick=()=>goDay(ult.y,ult.m,ult.d);
+let HM="t";
+const rc=p=>p===0?"#e4edf3":p<1?"#c6e2f4":p<5?"#8cc4e8":p<10?"#4ea3d8":p<20?"#2379b8":p<40?"#14518a":"#0b2f5c";
+document.getElementById("hT").onclick=()=>{HM="t";drawHeat()};
+document.getElementById("hL").onclick=()=>{HM="l";drawHeat()};
+function drawHeat(){
+ document.getElementById("hT").classList.toggle("on",HM==="t");document.getElementById("hL").classList.toggle("on",HM==="l");
+ let h="<div></div>";for(let d=1;d<=31;d++)h+=`<div class="l" style="text-align:center">${(d===1||d%5===0)?d:""}</div>`;
+ const idx={};byY[Y].forEach(x=>idx[x.m+"-"+x.d]=x);
+ for(let m=1;m<=12;m++){h+=`<div class="l">${MCORTO[m-1]}</div>`;const nd=new Date(Y,m,0).getDate();
+  for(let d=1;d<=31;d++){if(d>nd){h+="<div></div>";continue}
+   const x=idx[m+"-"+d];if(!x){h+=`<div class="c nd" title="${d} ${MCORTO[m-1]}: sin dato"></div>`;continue}
+   h+=`<div class="c" style="background:${HM==="t"?tc(x.t):rc(x.p)}" title="${d} ${MCORTO[m-1]} ${Y}: ${f1(x.t)} ºC · ${f1(x.p)} mm" onclick="goDay(${Y},${m},${d})"></div>`}}
+ document.getElementById("hm").innerHTML=h;
+ const L=HM==="t"?[["0 ºC o menos","#6366f1"],["0 a 6","#3b82f6"],["6 a 12","#06b6d4"],["12 a 18","#22c55e"],["18 a 22","#f59e0b"],["más de 22","#ef4444"]]:[["0 mm","#e4edf3"],["menos de 1","#c6e2f4"],["1 a 5","#8cc4e8"],["5 a 10","#4ea3d8"],["10 a 20","#2379b8"],["20 a 40","#14518a"],["más de 40 mm","#0b2f5c"]];
+ document.getElementById("hmLeg").innerHTML=L.map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join("")+'<span><i style="background:#d3dbe0"></i>sin dato</span>';
+}
+function countUp(){document.querySelectorAll(".kpi b").forEach(b=>{const m=b.textContent.match(/^(-?\d+(?:,\d+)?)(.*)$/);if(!m)return;const dec=(m[1].split(",")[1]||"").length,end=parseFloat(m[1].replace(",",".")),suf=m[2],t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);b.textContent=(end*e).toFixed(dec).replace(".",",")+suf;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
+// ===== Inicio, resumen en lenguaje normal y descargas =====
+const kc=(l,v,s,c)=>`<div class="kpi" style="background:${c}"><small>${l}</small><b>${v}</b><span>${s}</span></div>`;
+function rInicio(){
+ try{liveHome()}catch(e){console.error(e)}
+ const now=new Date(),tm=now.getMonth()+1,td=now.getDate(),nm=MES[tm-1].toLowerCase();
+ const mismo=D.filter(x=>x.m===tm&&x.d===td);
+ document.getElementById("hoySub").textContent=`Hoy es ${td} de ${nm}. `+(mismo.length?`Así fueron los ${td} de ${nm} de otros años: media de ${f1(avg(mismo.map(x=>x.t)))} ºC y ${f1(avg(mismo.map(x=>x.p)))} mm de lluvia. Pulsa un año para ver ese día.`:"No hay datos registrados para este día.");
+ document.getElementById("hoyTab").innerHTML=mismo.length?`<table><tr><th>Año</th><th>Temp. media</th><th>Lluvia</th></tr>${[...mismo].reverse().map(x=>`<tr style="cursor:pointer" onclick="goDay(${x.y},${x.m},${x.d})"><td><b>${x.y}</b></td><td><span class="pill" style="background:${tc(x.t)}">${f1(x.t)} ºC</span></td><td>${x.p?f1(x.p)+" mm":"—"}</td></tr>`).join("")}</table>`:"";
+ if(mismo.length)mk("c-hoy",{data:{labels:mismo.map(x=>x.y),datasets:[{type:"bar",label:"Temp. (ºC)",data:mismo.map(x=>x.t),backgroundColor:mismo.map(x=>tc(x.t)),borderRadius:6},{type:"line",label:"Lluvia (mm)",data:mismo.map(x=>x.p),borderColor:"#0ea5e9",backgroundColor:"#0ea5e9",yAxisID:"y1"}]},options:{responsive:true,maintainAspectRatio:false,scales:{y1:{position:"right",beginAtZero:true,grid:{drawOnChartArea:false}}}}});
+ else if(charts["c-hoy"]){charts["c-hoy"].destroy();delete charts["c-hoy"]}
+ const otros=D.slice(0,-1),mesO=otros.filter(x=>x.m===ult.m),msgs=[];
+ if(ult.p>0&&ult.p>=Math.max(...otros.map(x=>x.p)))msgs.push("máxima precipitación diaria de toda la serie");
+ else if(ult.p>0&&ult.p>=Math.max(...mesO.map(x=>x.p)))msgs.push(`día más lluvioso de un ${MES[ult.m-1].toLowerCase()} desde 2017`);
+ if(ult.t>=Math.max(...otros.map(x=>x.t)))msgs.push("temperatura media más alta de la serie");
+ else if(ult.t<=Math.min(...otros.map(x=>x.t)))msgs.push("temperatura media más baja de la serie");
+ document.getElementById("alerta").innerHTML=msgs.length?`<div class="alert">Récord en el último dato (${fd(ult)}): ${msgs.join("; ")}.</div>`:"";
+ const full=YEARS.filter(y=>y>2017&&y<2026).map(y=>({y,p:sum(byY[y].map(x=>x.p)),t:avg(byY[y].map(x=>x.t))}));
+ const mx=(k)=>full.reduce((b,x)=>x[k]>b[k]?x:b),mn=(k)=>full.reduce((b,x)=>x[k]<b[k]?x:b);
+ const wet=mx("p"),dry=mn("p"),hot=mx("t"),cold=mn("t"),dl=D.reduce((b,x)=>x.p>b.p?x:b,D[0]);
+ document.getElementById("kpisHome").innerHTML=kc("Año más lluvioso",f1(wet.p)+" mm","Año "+wet.y+" · años completos","#1f7ab8")+kc("Año más seco",f1(dry.p)+" mm","Año "+dry.y+" · años completos","#b98322")+kc("Año más cálido",f1(hot.t)+" ºC","Año "+hot.y+" · temp. media","#e8743b")+kc("Año más frío",f1(cold.t)+" ºC","Año "+cold.y+" · temp. media","#4f5fc4")+kc("Día más lluvioso",f1(dl.p)+" mm",fd(dl),"#17608f");
+ homeYear();
+}
+function homeYear(){
+ const hy=YEARS[0],a=byY[hy],s=stats(a),mo=monthly(hy);
+ document.getElementById("homeYT").textContent="Año "+hy+" hasta ahora";
+ document.getElementById("homeKp").innerHTML=kc("Temperatura media",f1(s.tm)+" ºC","media de "+hy,"#e8743b")+kc("Lluvia acumulada",f1(s.pt)+" mm","hasta el "+fd(ult),"#1f7ab8")+kc("Días de lluvia",s.dl,"con 1 mm o más","#2a8c9c")+kc("Día más lluvioso",f1(s.ll.p)+" mm",`${s.ll.d} ${MCORTO[s.ll.m-1]}`,"#17608f");
+ mk("c-hclim",{data:{labels:MCORTO,datasets:[{type:"line",label:"Temperatura (ºC)",data:mo.map(x=>x.t),borderColor:"#ef4444",backgroundColor:"#ef4444",yAxisID:"y1",tension:.35,pointRadius:4},{type:"bar",label:"Lluvia (mm)",data:mo.map(x=>x.p),backgroundColor:"rgba(14,165,233,.75)",borderRadius:6,yAxisID:"y"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:"Lluvia y temperatura por mes · "+hy}},scales:{y:{title:{display:true,text:"mm"},beginAtZero:true},y1:{position:"right",title:{display:true,text:"ºC"},grid:{drawOnChartArea:false}}},onClick:(e,el)=>{if(el.length){Y=hy;MS=el[0].index+1;TAB="meses";render();up()}},onHover:(e,el)=>{e.native.target.style.cursor=el.length?"pointer":"default"}}});
+ const others=YEARS.filter(y=>y!==hy&&y!==2017).map(y=>monthly(y).map(x=>x.p||0));
+ let c=0;const mediaAc=MCORTO.map((_,i)=>(c+=avg(others.map(o=>o[i]))));
+ let c2=0;const mineAc=mo.map(x=>(x.n===0&&!x.solo)?null:(c2+=x.p));
+ mk("c-hacum",{type:"line",data:{labels:MCORTO,datasets:[{label:String(hy),data:mineAc,borderColor:"#2563eb",backgroundColor:"rgba(37,99,235,.15)",fill:true,tension:.3,pointRadius:3},{label:"Media de otros años",data:mediaAc,borderColor:"#64748b",borderDash:[6,5],pointRadius:0,tension:.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:"Lluvia acumulada (mm) frente a la media"}},scales:{y:{beginAtZero:true}}}});
+}
+document.getElementById("homeGo").onclick=()=>{Y=YEARS[0];TAB="resumen";render();up()};
+function resumenTexto(a,s){
+ const keys=new Set(a.map(x=>x.m*100+x.d)),otros=YEARS.filter(y=>y>2017&&y<2026&&y!==Y);
+ const per=y=>byY[y].filter(x=>keys.has(x.m*100+x.d));
+ const mp=avg(otros.map(y=>sum(per(y).map(x=>x.p)))),mt=avg(otros.map(y=>avg(per(y).map(x=>x.t))));
+ const pc=100*(s.pt-mp)/mp,dt=s.tm-mt;
+ const nl=n=>n.toLocaleString("es-ES",{minimumFractionDigits:1,maximumFractionDigits:1});
+ const intro=Y===ult.y?`En lo que va de ${Y} (hasta el ${fd(ult)})`:Y===2017?"En 2017 (con datos desde marzo)":`En ${Y}`;
+ const etiqueta=Math.abs(pc)<7?["Lluvia normal","#2e8a5f"]:pc>0?["Más lluvioso de lo normal","#1f7ab8"]:["Más seco de lo normal","#b98322"];
+ const rain=Math.abs(pc)<7?`una cantidad parecida a la media`:`un ${Math.round(Math.abs(pc))} % ${pc>0?"más":"menos"} que la media`;
+ const temp=Math.abs(dt)<0.3?"en línea con lo habitual":`${f1(Math.abs(dt))} ºC ${dt>0?"por encima":"por debajo"} de lo habitual`;
+ return `<div class="card sun"><h2>Así fue ${Y}</h2><p class="lead"><span class="pill" style="background:${etiqueta[1]}">${etiqueta[0]}</span><br>${intro} llovieron <b>${nl(s.pt)} mm</b>, ${rain} de los demás años en el mismo periodo (${nl(mp)} mm). La temperatura media fue de <b>${f1(s.tm)} ºC</b>, ${temp}. Hubo ${s.dl} días de lluvia y ${s.hel} de helada.</p><button class="btn" onclick="dlCSV()">Descargar datos de ${Y} (CSV para Excel)</button></div>`;
+}
+function dlCSV(){
+ const c=v=>String(v).replace(".",",");
+ const rows=["fecha;temperatura_media_C;lluvia_mm"].concat(byY[Y].map(x=>`${x.y}-${pad(x.m)}-${pad(x.d)};${c(x.t)};${c(x.p)}`));
+ const u=URL.createObjectURL(new Blob(["\ufeff"+rows.join("\n")],{type:"text/csv;charset=utf-8"}));
+ const l=document.createElement("a");l.href=u;l.download=`clima-porto-${Y}.csv`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),500);
+}
+const bt=document.getElementById("bigTxt");
+bt.onclick=()=>{document.documentElement.classList.toggle("big");bt.setAttribute("aria-pressed",document.documentElement.classList.contains("big"));render()};
+try{const sv=JSON.parse(localStorage.getItem("portoClima")||"{}");if(sv.y&&byY[sv.y])Y=sv.y;if(sv.big){document.documentElement.classList.add("big");bt.setAttribute("aria-pressed","true")}}catch(e){}
+// ===== Datos SAIH: subida de Excels =====
+const SIG={AITEMEX:{k:'temp',n:'Temperatura',u:'ºC'},ACPA24H:{k:'r24',n:'Lluvia acumulada 24 h',u:'mm'},ACPA01H:{k:'r1',n:'Lluvia última hora',u:'mm'},AINRIO1:{k:'niv',n:'Nivel del río',u:'m'},ACQRIO1:{k:'cau',n:'Caudal del río',u:'m³/s'}};
+let S={},SREP=null,SMSG=[],SR=7,SCONF=false,AUTO=null;
+const toMs=ts=>Date.UTC(+ts.slice(0,4),+ts.slice(5,7)-1,+ts.slice(8,10),+ts.slice(11,13),+ts.slice(14,16));
+const fmtMs=t=>{const d=new Date(t);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`};
+const showTs=ts=>`${ts.slice(8,10)}/${ts.slice(5,7)}/${ts.slice(0,4)} ${ts.slice(11)}`;
+const shortTs=ts=>`${ts.slice(8,10)}/${ts.slice(5,7)} ${ts.slice(11)}`;
+function ext(s){const ks=Object.keys(s.pts).sort();return{a:ks[0],b:ks[ks.length-1],n:ks.filter(k=>s.pts[k]!==null).length}}
+function lastOf(s){const ks=Object.keys(s.pts).sort();for(let i=ks.length-1;i>=0;i--){if(s.pts[ks[i]]!==null)return{ts:ks[i],v:s.pts[ks[i]]}}return null}
+function gaps(pts){const ks=Object.keys(pts).sort();if(!ks.length)return{n:0,ranges:[]};const a=toMs(ks[0]),b=toMs(ks[ks.length-1]);const ranges=[];let cur=null,n=0;for(let t=a;t<=b;t+=900000){const v=pts[fmtMs(t)];if(v===undefined||v===null){n++;if(cur)cur.b=t;else cur={a:t,b:t}}else if(cur){ranges.push(cur);cur=null}}if(cur)ranges.push(cur);return{n,ranges}}
+function parseSaih(text,fname){
+ if(!/<table/i.test(text))throw new Error('no tiene el formato de la web del SAIH (sube el archivo .xls tal como se descarga)');
+ const doc=new DOMParser().parseFromString(text,'text/html');
+ const nb=String.fromCharCode(160);
+ const rows=[...doc.querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>c.textContent.split(nb).join(' ').trim()));
+ const info={};
+ rows.forEach(r=>{if(r.length!==2)return;const k=r[0].toLowerCase();if(k.startsWith('estaci'))info.est=r[1];else if(k.startsWith('se')&&k.endsWith('al'))info.senal=r[1];else if(k.startsWith('unidad'))info.unidad=r[1];else if(k.startsWith('per'))info.periodo=r[1]});
+ const mm=((info.senal||'')+' '+fname).match(/N009_([A-Z0-9]+)/);
+ if(!mm)throw new Error('no parece de la estación N009');
+ const code=mm[1];if(!SIG[code])throw new Error('señal no reconocida ('+code+')');
+ const pts={};let n=0;
+ rows.forEach(r=>{const m=r[0].match(/^([0-9]{2})[/]([0-9]{2})[/]([0-9]{4}) ([0-9]{2}):([0-9]{2})$/);if(!m||r.length<2)return;const v=parseFloat(r[1].replace(',','.'));pts[`${m[3]}-${m[2]}-${m[1]} ${m[4]}:${m[5]}`]=isNaN(v)?null:v;n++});
+ if(!n)throw new Error('no se han encontrado mediciones');
+ return{code,info,pts,n};
+}
+function mergeSig(r){const sg=SIG[r.code];const s=S[sg.k]||(S[sg.k]={code:r.code,name:sg.n,unit:r.info.unidad||sg.u,pts:{}});let nuevas=0;for(const [k,v] of Object.entries(r.pts)){if(s.pts[k]===undefined){nuevas++;s.pts[k]=v}else if(s.pts[k]===null&&v!==null){s.pts[k]=v;nuevas++}}return nuevas}
+function daily(){
+ if(!S.temp)return [];
+ const by={};
+ for(const [ts,v] of Object.entries(S.temp.pts)){if(v===null)continue;(by[ts.slice(0,10)]=by[ts.slice(0,10)]||[]).push(v)}
+ const r24=S.r24?S.r24.pts:null;
+ return Object.keys(by).sort().map(iso=>{const a=by[iso];const [y,m,d]=iso.split('-').map(Number);const nx=new Date(y,m-1,d+1);const k=`${nx.getFullYear()}-${pad(nx.getMonth()+1)}-${pad(nx.getDate())} 00:00`;const p=r24&&r24[k]!==undefined&&r24[k]!==null?r24[k]:null;return{y,m,d,iso,date:new Date(y,m-1,d),n:a.length,complete:a.length>=90,t:avg(a),tx:Math.max(...a),tn:Math.min(...a),p}});
+}
+function applyToD(){
+ const rep={dT:[],dR:[],skip:[]};
+ const idx={};D.forEach(x=>idx[x.y+'-'+pad(x.m)+'-'+pad(x.d)]=x);
+ const lastDate=ult.date;
+ daily().forEach(r=>{
+  if(!r.complete)return;
+  const x=idx[r.iso];
+  if(x){x.tx=r.tx;x.tn=r.tn;if(!x.nuevo){if(Math.abs(x.t-r.t)>=0.3)rep.dT.push({r,x});if(r.p!==null&&Math.abs(x.p-r.p)>=0.5)rep.dR.push({r,x})}}
+  else if(r.date>lastDate){if(r.p===null)rep.skip.push(r.iso);else D.push({y:r.y,m:r.m,d:r.d,t:Math.round(r.t*100)/100,p:r.p,date:r.date,tx:r.tx,tn:r.tn,nuevo:true})}
+ });
+ reindex();
+ rep.enr=D.filter(x=>x.tx!==undefined&&!x.nuevo).length;rep.add=D.filter(x=>x.nuevo).length;
+ SREP=rep;
+}
+function analyze(){
+ const A={gaps:{},jumps:[]};
+ for(const k in S)A.gaps[k]=gaps(S[k].pts);
+ if(S.temp){const ks=Object.keys(S.temp.pts).sort();for(let i=1;i<ks.length;i++){const a=S.temp.pts[ks[i-1]],b=S.temp.pts[ks[i]];if(a!==null&&b!==null&&toMs(ks[i])-toMs(ks[i-1])===900000&&Math.abs(b-a)>=6)A.jumps.push({ts:ks[i],a,b})}}
+ return A;
+}
+function series(s,days){const e=ext(s);const b=toMs(e.b),a=days?Math.max(toMs(e.a),b-days*86400000):toMs(e.a);const L=[],V=[];for(let t=a;t<=b;t+=900000){const k=fmtMs(t);L.push(shortTs(k));const v=s.pts[k];V.push(v===undefined?null:v)}return{L,V}}
+function saveS(){try{localStorage.setItem('portoSaih',JSON.stringify({S}))}catch(e){SMSG.push(['warn','No se han podido guardar los datos en este navegador: tendrás que volver a subir los archivos la próxima vez.'])}}
+function paintHeader(){
+ document.getElementById('rango').textContent=`Datos desde marzo de 2017 hasta el ${fd(ult)}`;
+ fe.max=`${ult.y}-${pad(ult.m)}-${pad(ult.d)}`;
+ ue.innerHTML=`<span class='chip lab'>Último dato registrado · ${fd(ult)}</span><span class='chip' style='background:${tc(ult.t)}'>${f1(ult.t)} ºC</span><span class='chip' style='background:#1f7ab8'>${f1(ult.p)} mm</span>`;
+ ue.onclick=()=>goDay(ult.y,ult.m,ult.d);
+ lb.innerHTML=`<small>Estación N009 · último dato</small><div class='lt'>${f1(ult.t)} ºC</div><div class='lr'>${f1(ult.p)} mm de lluvia</div><div class='ld'>${fd(ult)} · media diaria. Pulsa para ver el día.</div>`;
+ lb.onclick=()=>goDay(ult.y,ult.m,ult.d);
+ sa.innerHTML='';YEARS.forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y;sa.appendChild(o)});
+ if(!byY[Y])Y=YEARS[0];
+ try{liveBox()}catch(e){console.error(e)}
+}
+function liveBox(){
+ const L=S.temp?lastOf(S.temp):null;if(!L)return;
+ const l24=S.r24?lastOf(S.r24):null;
+ const tb=toMs(L.ts);
+ const vals=Object.entries(S.temp.pts).filter(([k,v])=>v!==null&&toMs(k)>tb-86400000).map(x=>x[1]);
+ const mxv=Math.max(...vals),mnv=Math.min(...vals);
+ ue.innerHTML=`<span class='chip lab'>Última medición · ${showTs(L.ts)}</span><span class='chip' style='background:${tc(L.v)}'>${f1(L.v)} ºC</span>${l24?`<span class='chip' style='background:#1f7ab8'>${f1(l24.v)} mm en 24 h</span>`:''}`;
+ ue.onclick=()=>{TAB='inicio';render();up()};
+ lb.innerHTML=`<small>Estación N009 · ${showTs(L.ts)}</small><div class='lt'>${f1(L.v)} ºC</div><div class='lr'>${l24?f1(l24.v)+' mm en 24 h':'&nbsp;'}</div><div class='ld'>Máx. ${f1(mxv)} · Mín. ${f1(mnv)} ºC en 24 h. ${AUTO?'Se actualiza solo.':'Datos de la estación.'}</div>`;
+ lb.onclick=()=>{TAB='inicio';render();up()};
+}
+function liveHome(){
+ const card=document.getElementById('liveCard');
+ const L=S.temp?lastOf(S.temp):null;
+ if(!L){card.style.display='none';return}
+ card.style.display='';
+ const tb=toMs(L.ts);
+ const vals=Object.entries(S.temp.pts).filter(([k,v])=>v!==null&&toMs(k)>tb-86400000).map(x=>x[1]);
+ const mxv=Math.max(...vals),mnv=Math.min(...vals);
+ const then=new Date(+L.ts.slice(0,4),+L.ts.slice(5,7)-1,+L.ts.slice(8,10),+L.ts.slice(11,13),+L.ts.slice(14,16));
+ const h=(new Date()-then)/3600000;
+ const hace=h<1?'hace menos de 1 hora':h<48?`hace ${Math.round(h)} horas`:`hace ${Math.round(h/24)} días`;
+ let k=kc('Temperatura',f1(L.v)+' ºC',showTs(L.ts),'#e8743b')+kc('Máxima 24 h',f1(mxv)+' ºC','últimas 24 horas','#d1453b')+kc('Mínima 24 h',f1(mnv)+' ºC','últimas 24 horas','#4f5fc4');
+ const l24=S.r24?lastOf(S.r24):null,l1=S.r1?lastOf(S.r1):null,ln=S.niv?lastOf(S.niv):null,lc=S.cau?lastOf(S.cau):null;
+ if(l24)k+=kc('Lluvia 24 h',f1(l24.v)+' mm',showTs(l24.ts),'#1f7ab8');
+ if(l1)k+=kc('Lluvia 1 h',f1(l1.v)+' mm',showTs(l1.ts),'#2a8c9c');
+ if(ln)k+=kc('Nivel del río',f2(ln.v)+' '+S.niv.unit,showTs(ln.ts),'#17608f');
+ if(lc)k+=kc('Caudal',f2(lc.v)+' '+S.cau.unit,showTs(lc.ts),'#2e8a5f');
+ document.getElementById('liveKp').innerHTML=k;
+ document.getElementById('liveSub').textContent=`Última medición de la estación: ${showTs(L.ts)} (${hace}). ${AUTO?'Se actualiza sola, aproximadamente cada hora.':'No se han podido cargar los datos más recientes.'}`;
+ lb.innerHTML=`<small>Estación N009 · ${showTs(L.ts)}</small><div class='lt'>${f1(L.v)} ºC</div><div class='lr'>${l24?f1(l24.v)+' mm en 24 h':'&nbsp;'}</div><div class='ld'>Máx. ${f1(mxv)} · Mín. ${f1(mnv)} ºC en 24 h. ${AUTO?'Se actualiza solo.':'Datos de la estación.'}</div>`;
+ lb.onclick=()=>{TAB='inicio';render();up()};
+ const t3=series(S.temp,3);
+ const ds=[{label:'Temperatura (ºC)',data:t3.V,borderColor:'#e8743b',backgroundColor:'#e8743b',pointRadius:0,borderWidth:2,tension:.25,yAxisID:'y'}];
+ if(S.r24){const r3=series(S.r24,3);const m=new Map(r3.L.map((l,i)=>[l,r3.V[i]]));ds.push({label:'Lluvia acumulada 24 h (mm)',data:t3.L.map(l=>m.has(l)?m.get(l):null),borderColor:'#1f7ab8',backgroundColor:'rgba(31,122,184,.2)',fill:true,pointRadius:0,borderWidth:2,yAxisID:'y1'})}
+ mk('c-live',{type:'line',data:{labels:t3.L,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{title:{display:true,text:'Últimos 3 días · una medición cada 15 minutos'}},scales:{x:{ticks:{maxTicksLimit:8}},y:{title:{display:true,text:'ºC'}},y1:{position:'right',beginAtZero:true,title:{display:true,text:'mm'},grid:{drawOnChartArea:false}}}}});
+}
+document.getElementById('liveGo').onclick=()=>{TAB='saih';render();up()};
+function setSR(n){SR=n;render()}
+function rSaih(){
+ document.getElementById('saihMsg').innerHTML=SMSG.map(([c,t])=>`<div class='msg ${c}'>${t}</div>`).join('');
+ const B=document.getElementById('saihBody');
+ const order=['temp','r24','r1','niv','cau'].filter(k=>S[k]);
+ if(!order.length){B.innerHTML=`<div class='card'><div class='note' style='margin:0'>Todavía no has subido ningún archivo. Cuando lo hagas verás aquí qué contiene, los huecos que tenga y qué ha añadido la app a tu histórico.</div></div>`;return}
+ const A=analyze(),R=SREP||{dT:[],dR:[],skip:[],enr:0,add:0};
+ const rg=g=>g.ranges.slice(0,5).map(x=>shortTs(fmtMs(x.a))+(x.a===x.b?'':' – '+shortTs(fmtMs(x.b)))).join('; ')+(g.ranges.length>5?'…':'');
+ const out=[];
+ if(R.enr)out.push(['ok',`Máxima y mínima reales calculadas para <b>${R.enr}</b> días que ya tenías en el histórico.`]);
+ out.push(R.add?['ok',`Se han añadido <b>${R.add}</b> días nuevos al histórico (ya llega hasta el ${fd(ult)}).`]:['warn',`No hay días nuevos completos que añadir: tu histórico ya llega al ${fd(ult)}. El día en curso solo se usa en «Última medición» de Inicio.`]);
+ if(R.dT.length){const e=R.dT[0];out.push(['warn',`En ${R.dT.length} días la temperatura media del SAIH difiere 0,3 ºC o más de tu Excel (por ejemplo, ${pad(e.r.d)}/${pad(e.r.m)}: ${f1(e.r.t)} frente a ${f1(e.x.t)}). Se mantiene el valor de tu Excel.`])}
+ if(R.dR.length){const e=R.dR[0];out.push(['warn',`En ${R.dR.length} días la lluvia del SAIH difiere 0,5 mm o más de tu Excel (por ejemplo, ${pad(e.r.d)}/${pad(e.r.m)}: ${f1(e.r.p)} frente a ${f1(e.x.p)}). Se mantiene el valor de tu Excel.`])}
+ if(R.enr&&!R.dT.length&&(!S.r24||!R.dR.length))out.push(['ok','Las medias diarias'+(S.r24?' y la lluvia diaria':'')+' calculadas desde el SAIH coinciden con las de tus Excels: el método de cálculo es fiable.']);
+ if(R.skip.length)out.push(['warn',`${R.skip.length} días nuevos no se han añadido porque falta la lluvia (sube también la señal de lluvia 24 h): ${R.skip.slice(0,4).join(', ')}.`]);
+ order.forEach(k=>{const g=A.gaps[k];if(g.n)out.push(['warn',`<b>${S[k].name}</b>: ${g.n} mediciones sin dato (≈ ${f1(g.n/4)} h). Tramos: ${rg(g)}.`])});
+ if(A.jumps.length)out.push(['warn',`Saltos bruscos de temperatura (6 ºC o más en 15 min), posible fallo del sensor; no se corrigen: ${A.jumps.slice(0,4).map(j=>`${shortTs(j.ts)} (de ${f1(j.a)} a ${f1(j.b)} ºC)`).join('; ')}.`]);
+ let h=`<div class='card'><h2>Datos cargados</h2><div style='overflow:auto'><table><tr><th>Señal</th><th>Desde</th><th>Hasta</th><th>Último valor</th><th>Mediciones</th><th>Huecos</th></tr>`+order.map(k=>{const s=S[k],e=ext(s),l=lastOf(s),g=A.gaps[k];return `<tr><td><b>${s.name}</b></td><td>${showTs(e.a)}</td><td>${showTs(e.b)}</td><td>${l?f1(l.v)+' '+s.unit+' · '+showTs(l.ts):'–'}</td><td>${e.n}</td><td>${g.n?g.n+' (≈ '+f1(g.n/4)+' h)':'ninguno'}</td></tr>`}).join('')+`</table></div>${out.map(([c,t])=>`<div class='msg ${c}'>${t}</div>`).join('')}</div>`;
+ const rb=(n,l)=>`<button class='btn ${SR===n?'on':''}' onclick='setSR(${n})'>${l}</button>`;
+ h+=`<div class='card rain'><div style='display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px'><div><h2 style='border:none;margin:0'>Mediciones cada 15 minutos</h2><div class='sub'>Pasa el ratón o el dedo por la gráfica para ver cada valor.</div></div><div class='ctl'>${rb(1,'Último día')}${rb(3,'3 días')}${rb(7,'7 días')}${rb(0,'Todo')}</div></div>`;
+ if(S.temp)h+=`<div class='chart' style='height:260px'><canvas id='c-sT'></canvas></div>`;
+ if(S.r24)h+=`<div class='chart' style='height:220px;margin-top:12px'><canvas id='c-sR'></canvas></div>`;
+ if(S.niv||S.cau)h+=`<div class='chart' style='height:240px;margin-top:12px'><canvas id='c-sN'></canvas></div>`;
+ h+=`</div>`;
+ const dl=daily().reverse();
+ h+=`<div class='card'><h2>Resumen diario calculado</h2><div class='sub'>Media, máxima y mínima salen de las mediciones cada 15 minutos. La lluvia del día es el acumulado de 24 h a las 00:00 del día siguiente. Pulsa una fila para abrir el día.</div><div style='overflow:auto;max-height:420px'><table><tr><th>Día</th><th>Media</th><th>Máx.</th><th>Mín.</th><th>Lluvia</th><th>Estado</th></tr>${dl.map(r=>{const x=D.find(z=>z.y===r.y&&z.m===r.m&&z.d===r.d);let st,c;if(!r.complete){st='Incompleto (en curso)';c='#94a3b8'}else if(x&&x.nuevo){st='Nuevo en tu histórico';c='#2e8a5f'}else if(x){const a1=Math.abs(x.t-r.t)>=0.3,a2=r.p!==null&&Math.abs(x.p-r.p)>=0.5;st=a1||a2?`Difiere del Excel (${f1(x.t)} ºC · ${f1(x.p)} mm)`:'Coincide con tu Excel';c=a1||a2?'#e0a21a':'#1f7ab8'}else{st=r.p===null?'Sin dato de lluvia':'No añadido';c='#e0a21a'}return `<tr style='cursor:pointer' onclick='goDay(${r.y},${r.m},${r.d})'><td><b>${pad(r.d)}/${pad(r.m)}/${r.y}</b></td><td>${f1(r.t)} ºC</td><td>${f1(r.tx)}</td><td>${f1(r.tn)}</td><td>${r.p===null?'—':f1(r.p)+' mm'}</td><td><span class='st' style='background:${c}'>${st}</span></td></tr>`}).join('')}</table></div><div class='ctl' style='margin-top:12px'><button class='btn on' onclick='dlSaihCSV()'>Descargar resumen diario (CSV)</button><button class='btn' id='saihClear'>Borrar datos subidos</button></div></div>`;
+ B.innerHTML=h;
+ const cb=document.getElementById('saihClear');
+ cb.onclick=()=>{if(!SCONF){SCONF=true;cb.textContent='Pulsa otra vez para confirmar';cb.classList.add('on');setTimeout(()=>{SCONF=false;if(cb.isConnected){cb.textContent='Borrar datos subidos';cb.classList.remove('on')}},4000);return}SCONF=false;clearSaih()};
+ const opt=(t,yt)=>({responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{title:{display:true,text:t}},scales:{x:{ticks:{maxTicksLimit:9}},y:{title:{display:true,text:yt}}}});
+ if(S.temp){const s=series(S.temp,SR||0);mk('c-sT',{type:'line',data:{labels:s.L,datasets:[{label:'Temperatura (ºC)',data:s.V,borderColor:'#e8743b',backgroundColor:'#e8743b',pointRadius:0,borderWidth:1.6,tension:.2}]},options:opt('Temperatura','ºC')})}
+ if(S.r24){const s=series(S.r24,SR||0);mk('c-sR',{type:'line',data:{labels:s.L,datasets:[{label:'Lluvia acumulada 24 h (mm)',data:s.V,borderColor:'#1f7ab8',backgroundColor:'rgba(31,122,184,.25)',fill:true,pointRadius:0,borderWidth:1.6}]},options:opt('Lluvia acumulada en las últimas 24 horas','mm')})}
+ if(S.niv||S.cau){const base=S.niv||S.cau;const sb=series(base,SR||0);const get=(s)=>{const q=series(s,SR||0);const m=new Map(q.L.map((l,i)=>[l,q.V[i]]));return sb.L.map(l=>m.has(l)?m.get(l):null)};const dsx=[];if(S.niv)dsx.push({label:'Nivel ('+S.niv.unit+')',data:get(S.niv),borderColor:'#17608f',pointRadius:0,borderWidth:1.6,yAxisID:'y'});if(S.cau)dsx.push({label:'Caudal ('+S.cau.unit+')',data:get(S.cau),borderColor:'#2e8a5f',pointRadius:0,borderWidth:1.6,yAxisID:S.niv?'y1':'y'});mk('c-sN',{type:'line',data:{labels:sb.L,datasets:dsx},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{title:{display:true,text:'Río: nivel y caudal'}},scales:{x:{ticks:{maxTicksLimit:9}},y:{},y1:{position:'right',grid:{drawOnChartArea:false}}}}})}
+}
+function dlSaihCSV(){
+ const c=v=>v===null?'':String(v).replace('.',',');
+ const rows=['fecha;media_C;maxima_C;minima_C;lluvia_mm;completo'].concat(daily().map(r=>`${r.iso};${c(Math.round(r.t*100)/100)};${c(r.tx)};${c(r.tn)};${c(r.p)};${r.complete?'si':'no'}`));
+ const u=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv;charset=utf-8'}));
+ const l=document.createElement('a');l.href=u;l.download='saih-resumen-diario.csv';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),500);
+}
+function clearSaih(){
+ for(let i=D.length-1;i>=0;i--){if(D[i].nuevo)D.splice(i,1)}
+ D.forEach(x=>{delete x.tx;delete x.tn});
+ S={};SREP=null;SMSG=[['ok','Datos subidos borrados. Tu histórico vuelve a ser el de los Excels.']];
+ try{localStorage.removeItem('portoSaih')}catch(e){}
+ reindex();paintHeader();render();
+}
+async function onFiles(files){
+ SMSG=[];
+ for(const f of files){
+  try{
+   const r=parseSaih(await f.text(),f.name);
+   const nuevas=mergeSig(r);
+   const ks=Object.keys(r.pts).sort();
+   SMSG.push([nuevas?'ok':'warn',nuevas?`<b>${f.name}</b> → ${SIG[r.code].n}: ${nuevas} mediciones nuevas (${showTs(ks[0])} a ${showTs(ks[ks.length-1])}).`:`<b>${f.name}</b> → ${SIG[r.code].n}: no trae nada nuevo, ya estaba cargado.`]);
+  }catch(err){SMSG.push(['err',`<b>${f.name}</b>: ${err.message}.`])}
+ }
+ applyToD();saveS();paintHeader();render();
+}
+const fS=document.getElementById('fSaih'),dz=document.getElementById('drop');
+fS.onchange=()=>{const fl=[...fS.files];fS.value='';onFiles(fl)};
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>onFiles([...e.dataTransfer.files]));
+try{const sv=JSON.parse(localStorage.getItem('portoSaih')||'null');if(sv&&sv.S&&Object.keys(sv.S).length){S=sv.S;applyToD();paintHeader()}}catch(e){}
+// ===== Actualización automática (GitHub) =====
+const DATA_URL='https://raw.githubusercontent.com/sergiblancorod/estacion-porto/main/data/saih.json';
+let AUTOURL=DATA_URL,AUTOT=null;
+const aU=document.getElementById('autoUrl'),aM=document.getElementById('autoMsg');
+aU.value=AUTOURL;
+function aMsg(c,t){aM.innerHTML=`<div class='msg ${c}'>${t}</div>`}
+function rawUrl(u){u=u.trim();const m=u.match(/^https:[/][/]github[.]com[/]([^/]+)[/]([^/]+)[/]blob[/](.+)$/);return m?`https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}`:u}
+async function getJSON(u){
+ const nm=u.split('?')[0].split('/').pop(),q='?t='+Date.now();
+ const tries=[()=>fetch(u+q,{cache:'no-store'}),()=>fetch('data/'+nm+q,{cache:'no-store'})];
+ if(window.AiKit&&AiKit.fetch)tries.push(()=>AiKit.fetch(u+q));
+ let err=new Error('sin conexión');
+ for(const t of tries){try{const r=await t();if(r.ok)return await r.json();err=new Error('HTTP '+r.status)}catch(e){err=e}}
+ throw err}
+async function autoLoad(u0,manual){
+ const u=rawUrl(u0);
+ try{
+  const j=await getJSON(u);
+  if(!j||!j.senales)throw new Error('el archivo no tiene el formato esperado (¿es data/saih.json?)');
+  let n=0;
+  for(const [code,s] of Object.entries(j.senales)){const sg=SIG[code];if(!sg||!s.pts)continue;const t=S[sg.k]||(S[sg.k]={code,name:sg.n,unit:s.unidad||sg.u,pts:{}});Object.assign(t.pts,s.pts);if(s.unidad)t.unit=s.unidad;n++}
+  if(!n)throw new Error('el archivo no contiene ninguna señal');
+  let add=0;
+  try{
+   const dj=await getJSON(u.replace(/saih[.]json(\?.*)?$/,'diario.json'));
+   const have=new Set(D.map(x=>x.y+'-'+x.m+'-'+x.d));
+   Object.keys(dj).sort().forEach(iso=>{const [y,m,d]=iso.split('-').map(Number);const dt=new Date(y,m-1,d);if(dt<=ult.date||have.has(y+'-'+m+'-'+d))return;const v=dj[iso];D.push({y,m,d,t:v[0],tx:v[1],tn:v[2],p:v[3],date:dt,nuevo:true});add++});
+   reindex();
+  }catch(e){}
+  AUTO=j.actualizado||'si';const _e=document.getElementById('estado');if(_e)_e.textContent=' · Datos de la estación actualizados el '+(j.actualizado?new Date(j.actualizado).toLocaleString('es-ES'):'—');
+  applyToD();paintHeader();render();
+  const L=S.temp?lastOf(S.temp):null;
+  const cuando=j.actualizado?new Date(j.actualizado).toLocaleString('es-ES'):'—';
+  aMsg('ok',`Conectado. Archivo actualizado el <b>${cuando}</b>. ${L?`Última medición: <b>${showTs(L.ts)}</b> (${f1(L.v)} ºC). `:''}${add?`Días nuevos añadidos al histórico: <b>${add}</b>.`:'No hay días nuevos que añadir al histórico.'}`);
+ }catch(err){AUTO=null;const _e=document.getElementById('estado');if(_e)_e.textContent=' · No se han podido cargar los datos más recientes de la estación';aMsg('err',`No se ha podido cargar: ${err.message}. Comprueba que la dirección es correcta y que el repositorio es público.`)}
+}
+document.getElementById('autoGo').onclick=async()=>{
+ const u=aU.value.trim();
+ if(!/^https:[/][/]/.test(u)){aMsg('err','Pega una dirección que empiece por https://');return}
+ AUTOURL=u;try{localStorage.setItem('portoAuto',u)}catch(e){}
+ aMsg('warn','Cargando…');await autoLoad(u,true);startAuto();
+};
+document.getElementById('autoOff').onclick=()=>{AUTOURL='';aU.value='';AUTO=null;clearInterval(AUTOT);try{localStorage.removeItem('portoAuto')}catch(e){}aMsg('ok','Desconectado. Los datos ya cargados siguen en pantalla hasta que recargues la página.')};
+function startAuto(){clearInterval(AUTOT);if(AUTOURL)AUTOT=setInterval(()=>autoLoad(AUTOURL),30*60000)}
+render();
+if(AUTOURL){autoLoad(AUTOURL);startAuto()}
+try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+</script>
+</body>
+</html>
