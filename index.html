@@ -412,8 +412,35 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:16px;border-to
 .kpis-2x2 .kpi{padding:12px 14px!important;border-radius:14px!important}
 .kpis-2x2 .kpi b{font-size:1.35rem!important}
 
-/* Previsión AEMET sin recuadro gris */
-.fcw{background:#0d2134!important;border:1px solid rgba(143,176,199,.2)!important;border-radius:12px!important}
+/* ===== Previsión propia estilo Maqueta (Open-Meteo) ===== */
+.fc-scroll{
+  display:flex;
+  gap:10px;
+  overflow-x:auto;
+  padding:4px 2px 10px;
+  scroll-snap-type:x proximity;
+  -webkit-overflow-scrolling:touch;
+}
+.fc-scroll::-webkit-scrollbar{height:5px}
+.fc-scroll::-webkit-scrollbar-thumb{background:rgba(143,176,199,.3);border-radius:999px}
+.fc-item{
+  flex:0 0 74px;
+  scroll-snap-align:start;
+  background:rgba(7,18,28,.55);
+  border:1px solid rgba(143,176,199,.18);
+  border-radius:14px;
+  padding:10px 6px;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+}
+.fc-time{font-size:.74rem;color:#9fc0d3;font-weight:600;text-transform:capitalize}
+.fc-ico{font-size:1.45rem;line-height:1.15;margin:2px 0}
+.fc-tmp{font-size:.9rem;font-weight:700;color:#f5b335;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fc-tmp span{color:#9fc0d3;font-weight:500;font-size:.8rem}
+.fc-pop{font-size:.74rem;color:#7dd3fc;font-weight:600;font-variant-numeric:tabular-nums}
 
 @media(max-width:768px){
   /* Limpia la cabecera en móvil para que la temperatura protagonista sea la tarjeta grande */
@@ -463,21 +490,20 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:16px;border-to
 
   <!-- 3. Previsión AEMET debajo de los datos reales -->
   <div class="card fc">
-    <h2>Previsión AEMET · Porto</h2>
-    <div class="sub"><a href="https://www.aemet.es/es/eltiempo/prediccion/municipios/porto-id49162" target="_blank" rel="noopener">Ver predicción completa en aemet.es</a></div>
-    <div class="fcw">
-      <iframe src="https://www.aemet.es/es/eltiempo/prediccion/municipios/mostrarwidget/porto-id49162?w=g4p01000111ohmffffffw=g4p01000111ohm0d2134w800z300x16324at95b6e9r1s8n2" title="Previsión AEMET para Porto" loading="lazy" scrolling="no"></iframe>
+  <div class="live-head" style="margin-bottom:8px">
+    <h2 style="border:none;margin:0;padding:0">Previsión · Porto</h2>
+    <div class="ctl" style="margin:0">
+      <button class="btn on" id="fcBtnH" onclick="setFcMode('h')">Por horas</button>
+      <button class="btn" id="fcBtnD" onclick="setFcMode('d')">7 días</button>
     </div>
   </div>
-
-  <!-- 4. Gráfica de Evolución 24 horas -->
-  <div class="card chart-24h">
-    <div class="live-head">
-      <h2>Evolución 24 Horas</h2>
-      <div class="ctl" id="lrBtns" style="margin:0"></div>
-    </div>
-    <div class="chart" style="height:260px;margin-top:10px"><canvas id="c-live"></canvas></div>
+  <div class="fc-scroll" id="fcList">
+    <div class="sub" style="padding:12px 0;margin:0">Cargando previsión…</div>
   </div>
+  <div class="sub" style="margin:10px 0 0;font-size:.75rem">
+    Datos: Open-Meteo (Porto, Zamora) · <a href="https://www.aemet.es/es/eltiempo/prediccion/municipios/porto-id49162" target="_blank" rel="noopener">Ver previsión oficial en aemet.es</a>
+  </div>
+</div>
 
   <!-- 5. Resumen del año en curso -->
   <div class="card">
@@ -1109,6 +1135,85 @@ function renderCmp(){
 render();
 if(AUTOURL){autoLoad(AUTOURL);startAuto()}
 try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+// ===== Previsión propia con Open-Meteo (Porto, Zamora) =====
+let FC_DATA = null, FC_MODE = 'h';
+const WMO_ICO = c => {
+  if (c === 0) return '☀️';
+  if (c === 1) return '🌤️';
+  if (c === 2) return '⛅';
+  if (c === 3) return '☁️';
+  if (c === 45 || c === 48) return '🌫️';
+  if (c >= 51 && c <= 57) return '🌦️';
+  if (c >= 61 && c <= 67) return '🌧️';
+  if (c >= 71 && c <= 77) return '❄️';
+  if (c >= 80 && c <= 82) return '🌦️';
+  if (c >= 85 && c <= 86) return '🌨️';
+  if (c >= 95) return '⛈️';
+  return '⛅';
+};
+function setFcMode(m){
+  FC_MODE = m;
+  const bh = document.getElementById('fcBtnH'), bd = document.getElementById('fcBtnD');
+  if (bh) bh.classList.toggle('on', m === 'h');
+  if (bd) bd.classList.toggle('on', m === 'd');
+  renderFc();
+}
+function renderFc(){
+  const box = document.getElementById('fcList');
+  if (!box || !FC_DATA) return;
+  if (FC_MODE === 'h') {
+    const h = FC_DATA.hourly;
+    const now = new Date();
+    const curIso = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}T${String(now.getHours()).padStart(2,'0')}:00`;
+    let start = h.time.findIndex(t => t >= curIso);
+    if (start < 0) start = 0;
+    let html = '';
+    for (let i = start; i < Math.min(start + 24, h.time.length); i++) {
+      const hh = h.time[i].slice(11, 16);
+      const t = Math.round(h.temperature_2m[i]);
+      const p = h.precipitation_probability[i] ?? 0;
+      html += `<div class="fc-item">
+        <div class="fc-time">${hh}</div>
+        <div class="fc-ico">${WMO_ICO(h.weather_code[i])}</div>
+        <div class="fc-tmp">${t}°</div>
+        <div class="fc-pop">💧 ${p}%</div>
+      </div>`;
+    }
+    box.innerHTML = html;
+  } else {
+    const d = FC_DATA.daily;
+    const dias = ['dom','lun','mar','mié','jue','vie','sáb'];
+    let html = '';
+    for (let i = 0; i < d.time.length; i++) {
+      const dt = new Date(d.time[i] + 'T12:00:00');
+      const lab = i === 0 ? 'Hoy' : `${dias[dt.getDay()]} ${dt.getDate()}`;
+      const mx = Math.round(d.temperature_2m_max[i]);
+      const mn = Math.round(d.temperature_2m_min[i]);
+      const p = d.precipitation_probability_max[i] ?? 0;
+      html += `<div class="fc-item" style="flex:0 0 88px">
+        <div class="fc-time">${lab}</div>
+        <div class="fc-ico">${WMO_ICO(d.weather_code[i])}</div>
+        <div class="fc-tmp">${mx}° <span>/ ${mn}°</span></div>
+        <div class="fc-pop">💧 ${p}%</div>
+      </div>`;
+    }
+    box.innerHTML = html;
+  }
+}
+async function loadOpenMeteo(){
+  const box = document.getElementById('fcList');
+  if (!box) return;
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=42.167&longitude=-6.9&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FMadrid&forecast_days=7';
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    FC_DATA = await r.json();
+    renderFc();
+  } catch (e) {
+    box.innerHTML = `<div class="sub" style="padding:10px 0;margin:0">No se pudo cargar la previsión ahora mismo.</div>`;
+  }
+}
+loadOpenMeteo();
 </script>
 </body>
 </html>
