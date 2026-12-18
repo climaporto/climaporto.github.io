@@ -1,6 +1,6 @@
 // Service worker de Clima Porto: permite instalar la app y abrirla aunque no haya conexión.
 // Los datos de la estación y la previsión de AEMET se piden siempre a la red.
-const CACHE = 'clima-porto-v1';
+const CACHE = 'clima-porto-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
