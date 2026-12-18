@@ -377,6 +377,52 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:16px;border-to
   /* Oculta el botón "Letra grande" en la barra inferior del móvil para dejar los 5 apartados limpios */
   .nb.sm{display:none!important}
 }
+/* ===== Diseño fiel a la maqueta (v2) ===== */
+.hero-temp{
+  background:linear-gradient(135deg,rgba(26,56,84,.92) 0%,rgba(12,32,52,.94) 100%);
+  border:1px solid rgba(143,176,199,.28);
+  border-radius:18px;
+  padding:20px;
+  margin-bottom:14px;
+  box-shadow:0 10px 28px rgba(0,0,0,.35);
+  cursor:pointer;
+}
+.hero-temp small{
+  color:#f5b335;
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  font-size:.72rem;
+}
+.hero-temp .lt{
+  font-size:3.1rem;
+  font-weight:800;
+  color:#f5b335;
+  line-height:1.05;
+  margin:8px 0 4px;
+  font-variant-numeric:tabular-nums;
+}
+.hero-temp .lr{font-size:1.05rem;color:#7dd3fc;font-weight:600}
+.hero-temp .ld{font-size:.82rem;color:#9fc0d3;margin-top:6px}
+
+.live-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.live-head h2{border:none;margin:0;padding:0;font-size:1rem}
+.live-compact{padding:14px!important}
+.kpis-2x2{grid-template-columns:repeat(2,1fr)!important;gap:10px!important}
+.kpis-2x2 .kpi{padding:12px 14px!important;border-radius:14px!important}
+.kpis-2x2 .kpi b{font-size:1.35rem!important}
+
+/* Previsión AEMET sin recuadro gris */
+.fcw{background:#0d2134!important;border:1px solid rgba(143,176,199,.2)!important;border-radius:12px!important}
+.fcw iframe{filter:invert(.92) hue-rotate(180deg) saturate(1.1) contrast(.95)}
+
+@media(max-width:768px){
+  /* Limpia la cabecera en móvil para que la temperatura protagonista sea la tarjeta grande */
+  header{padding:14px 16px 12px!important}
+  header p,#ultimo,#here{display:none!important}
+  h1{font-size:1.35rem!important}
+  main{margin-top:8px!important;padding:0 12px 84px!important}
+}
 </style>
 </head>
 <body>
@@ -400,12 +446,66 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:16px;border-to
 
 <section id="v-inicio">
   <div id="alerta"></div>
-  <div class="card fc"><h2>Previsión oficial · AEMET · Porto</h2><div class="sub">Predicción de la Agencia Estatal de Meteorología para los próximos días. <a href="https://www.aemet.es/es/eltiempo/prediccion/municipios/porto-id49162" target="_blank" rel="noopener">Ver la predicción completa en aemet.es</a></div><div class="fcgrid"><div class="fcw"><iframe src="https://www.aemet.es/es/eltiempo/prediccion/municipios/mostrarwidget/porto-id49162?w=g4p01000111ohmffffffw800z300x4f86d9t95b6e9r1s8n2" title="Previsión AEMET para Porto" loading="lazy" scrolling="no"></iframe></div><div class="live" id="liveBox"></div></div></div>
-  <div class='card' id='liveCard' style='display:none'><div style='display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px'><div><h2 style='border:none;margin:0'>Última medición de la estación</h2><div class='sub' id='liveSub'></div></div><button class='btn on' id='liveGo' style='display:none'>Subir datos nuevos</button></div><div class='grid kpis' id='liveKp' style='margin:12px 0'></div><div class='ctl' id='lrBtns' style='margin-bottom:8px'></div><div class='chart' style='height:280px'><canvas id='c-live'></canvas></div></div>
-  <div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px"><div><h2 id="homeYT" style="border:none;margin:0"></h2><div class="sub">Así va el año en curso en la estación. Pulsa el botón para ver el año completo.</div></div><button class="btn on" id="homeGo">Ver todo el año</button></div><div class="grid kpis" id="homeKp" style="margin:12px 0"></div><div class="grid two"><div class="chart"><canvas id="c-hclim"></canvas></div><div class="chart"><canvas id="c-hacum"></canvas></div></div></div>
-  <h2 style="margin:4px 0 10px">Datos destacados de toda la serie</h2>
+
+  <!-- 1. Tarjeta principal de Temperatura (igual que en la maqueta) -->
+  <div class="hero-temp" id="liveBox"></div>
+
+  <!-- 2. Cuadrícula compacta 2x2: Lluvia 24h, Lluvia 1h, Nivel del río y Caudal -->
+  <div class="card live-compact" id="liveCard" style="display:none">
+    <div class="live-head">
+      <div>
+        <h2>Última medición de la estación</h2>
+        <div class="sub" id="liveSub"></div>
+      </div>
+      <button class="btn on" id="liveGo" style="display:none">Subir datos</button>
+    </div>
+    <div class="grid kpis kpis-2x2" id="liveKp"></div>
+  </div>
+
+  <!-- 3. Previsión AEMET debajo de los datos reales -->
+  <div class="card fc">
+    <h2>Previsión AEMET · Porto</h2>
+    <div class="sub"><a href="https://www.aemet.es/es/eltiempo/prediccion/municipios/porto-id49162" target="_blank" rel="noopener">Ver predicción completa en aemet.es</a></div>
+    <div class="fcw">
+      <iframe src="https://www.aemet.es/es/eltiempo/prediccion/municipios/mostrarwidget/porto-id49162?w=g4p01000111ohmffffffw800z300x4f86d9t95b6e9r1s8n2" title="Previsión AEMET para Porto" loading="lazy" scrolling="no"></iframe>
+    </div>
+  </div>
+
+  <!-- 4. Gráfica de Evolución 24 horas -->
+  <div class="card chart-24h">
+    <div class="live-head">
+      <h2>Evolución 24 Horas</h2>
+      <div class="ctl" id="lrBtns" style="margin:0"></div>
+    </div>
+    <div class="chart" style="height:260px;margin-top:10px"><canvas id="c-live"></canvas></div>
+  </div>
+
+  <!-- 5. Resumen del año en curso -->
+  <div class="card">
+    <div class="live-head">
+      <div>
+        <h2 id="homeYT" style="border:none;margin:0"></h2>
+        <div class="sub">Así va el año en curso. Pulsa para ver el año completo.</div>
+      </div>
+      <button class="btn on" id="homeGo">Ver todo el año</button>
+    </div>
+    <div class="grid kpis" id="homeKp" style="margin:12px 0"></div>
+    <div class="grid two">
+      <div class="chart"><canvas id="c-hclim"></canvas></div>
+      <div class="chart"><canvas id="c-hacum"></canvas></div>
+    </div>
+  </div>
+
+  <h2 style="margin:8px 0 10px">Datos destacados de toda la serie</h2>
   <div class="grid kpis" id="kpisHome" style="margin-bottom:18px"></div>
-  <div class="card sun"><h2>Un día como hoy</h2><div class="sub" id="hoySub"></div><div class="grid two"><div id="hoyTab" style="overflow:auto;max-height:300px"></div><div class="chart" style="height:260px"><canvas id="c-hoy"></canvas></div></div></div>
+  <div class="card sun">
+    <h2>Un día como hoy</h2>
+    <div class="sub" id="hoySub"></div>
+    <div class="grid two">
+      <div id="hoyTab" style="overflow:auto;max-height:300px"></div>
+      <div class="chart" style="height:260px"><canvas id="c-hoy"></canvas></div>
+    </div>
+  </div>
 </section>
 
 <section id="v-resumen" class="hide">
