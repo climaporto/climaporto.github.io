@@ -306,6 +306,77 @@ tr:hover td{background:rgba(56,189,248,.12)}
 
 footer{text-align:center;color:var(--mut);font-size:.8rem;padding:16px;border-top:1px solid var(--line);margin-top:12px}
 @media(max-width:700px){.nb{flex:1 1 45%;justify-content:center}.nb.sm{margin-left:0}}
+/* ===== Ajuste final estilo Maqueta ===== */
+/* Tarjetas KPI oscuras tipo glassmorphism */
+.kpi{
+  background:rgba(16,35,54,.82)!important;
+  border:1px solid rgba(143,176,199,.22)!important;
+  border-top:3px solid var(--kc,#38bdf8)!important;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  box-shadow:0 8px 24px rgba(0,0,0,.35)!important;
+}
+.kpi small{color:#8fb0c7!important;opacity:1!important}
+.kpi b{color:#fff!important;font-size:1.75rem!important}
+.kpi span{color:#9fc0d3!important;opacity:1!important}
+
+/* Previsión AEMET con filtro oscuro suave para que no desentone */
+.fcw{background:#0b1926!important;border-color:rgba(56,189,248,.3)!important}
+.fcw iframe{filter:invert(0.88) hue-rotate(180deg) brightness(0.95) contrast(0.92)}
+
+/* Barra inferior fija tipo App en móvil */
+@media(max-width:768px){
+  body{padding-bottom:78px}
+  main{padding-bottom:24px}
+  .topbar{
+    position:fixed!important;
+    top:auto!important;
+    bottom:0!important;
+    left:0!important;
+    right:0!important;
+    margin:0!important;
+    border-radius:16px 16px 0 0!important;
+    border:none!important;
+    border-top:1px solid rgba(143,176,199,.25)!important;
+    background:rgba(8,20,32,.95)!important;
+    backdrop-filter:blur(18px)!important;
+    -webkit-backdrop-filter:blur(18px)!important;
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important;
+    display:grid!important;
+    grid-template-columns:repeat(5,1fr)!important;
+    gap:4px!important;
+    z-index:999!important;
+  }
+  .nb{
+    flex-direction:column!important;
+    justify-content:center!important;
+    padding:8px 2px!important;
+    min-height:52px!important;
+    font-size:.7rem!important;
+    gap:2px!important;
+    border-radius:10px!important;
+    background:transparent!important;
+    text-align:center!important;
+  }
+  .nb.on{
+    background:rgba(245,179,53,.18)!important;
+    color:#f5b335!important;
+  }
+  .nb.yr{
+    padding:4px 2px!important;
+    gap:0!important;
+  }
+  .nb.yr .yl{font-size:.66rem!important}
+  .nb.yr #selAnio{
+    font-size:.78rem!important;
+    min-width:0!important;
+    min-height:24px!important;
+    padding:0 16px 0 2px!important;
+    background-position:right 2px center!important;
+  }
+  /* Oculta el botón "Letra grande" en la barra inferior del móvil para dejar los 5 apartados limpios */
+  .nb.sm{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -457,7 +528,7 @@ sel.onchange=()=>{MS=+sel.value;render()};
 const fe=document.getElementById("fecha");fe.min="2017-03-01";fe.max=`${ult.y}-${String(ult.m).padStart(2,"0")}-${String(ult.d).padStart(2,"0")}`;fe.value=fe.max;fe.onchange=()=>render();
 
 const KC={"Temperatura media":"#e8743b","Lluvia total":"#1f7ab8","Días de lluvia":"#2a8c9c","Día más caluroso":"#d1453b","Día más frío":"#4f5fc4","Día más lluvioso":"#17608f","Días de helada":"#6b5fd0","Días cálidos":"#d9922b","Temp. media":"#e8743b","Lluvia":"#1f7ab8","Más cálido":"#d1453b","Más frío":"#4f5fc4","Más lluvioso":"#17608f"};
-function kpi(l,v,s,c){const col=KC[l]||"#1f7ab8";return`<div class="kpi" style="background:${col}"><small>${l}</small><b>${v}</b><span>${s}</span></div>`}
+function kpi(l,v,s,c){const col=KC[l]||"#38bdf8";return`<div class="kpi" style="--kc:${col}"><small>${l}</small><b>${v}</b><span>${s}</span></div>`}
 function render(){
  ALCANCE=TAB==="recS"?"todo":"anio";
  const z=TABS.find(t=>t[0]===TAB)[2];
@@ -481,6 +552,9 @@ function render(){
  try{localStorage.setItem("portoClima",JSON.stringify({y:Y,tab:TAB,big:document.documentElement.classList.contains("big")}))}catch(e){}
 }
 Chart.defaults.font.family="system-ui,sans-serif";
+Chart.defaults.color = "#9fc0d3";
+Chart.defaults.borderColor = "rgba(143,176,199,.15)";
+Chart.defaults.plugins.legend.labels.color = "#e6f0f7";
 function rResumen(){
  const a=byY[Y],s=stats(a),mo=monthly(Y);
  document.getElementById("resumenTxt").innerHTML=resumenTexto(a,s);
@@ -609,7 +683,7 @@ function drawHeat(){
 }
 function countUp(){document.querySelectorAll(".kpi b").forEach(b=>{const m=b.textContent.match(/^(-?\d+(?:,\d+)?)(.*)$/);if(!m)return;const dec=(m[1].split(",")[1]||"").length,end=parseFloat(m[1].replace(",",".")),suf=m[2],t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);b.textContent=(end*e).toFixed(dec).replace(".",",")+suf;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
 // ===== Inicio, resumen en lenguaje normal y descargas =====
-const kc=(l,v,s,c)=>`<div class="kpi" style="background:${c}"><small>${l}</small><b>${v}</b><span>${s}</span></div>`;
+const kc=(l,v,s,c)=>`<div class="kpi" style="--kc:${c}"><small>${l}</small><b>${v}</b><span>${s}</span></div>`;
 function rInicio(){
  try{liveHome()}catch(e){console.error(e)}
  const now=new Date(),tm=now.getMonth()+1,td=now.getDate(),nm=MES[tm-1].toLowerCase();
