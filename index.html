@@ -475,20 +475,6 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:16px;border-to
 
   <!-- 1. Tarjeta principal de Temperatura (igual que en la maqueta) -->
   <div class="hero-temp" id="liveBox"></div>
-
-  <!-- 2. Cuadrícula compacta 2x2: Lluvia 24h, Lluvia 1h, Nivel del río y Caudal -->
-  <div class="card live-compact" id="liveCard" style="display:none">
-    <div class="live-head">
-      <div>
-        <h2>Última medición de la estación</h2>
-        <div class="sub" id="liveSub"></div>
-      </div>
-      <button class="btn on" id="liveGo" style="display:none">Subir datos</button>
-    </div>
-    <div class="grid kpis kpis-2x2" id="liveKp"></div>
-  </div>
-
-  <!-- 3. Previsión AEMET debajo de los datos reales -->
   <div class="card fc">
   <div class="live-head" style="margin-bottom:8px">
     <h2 style="border:none;margin:0;padding:0">Previsión · Porto</h2>
@@ -504,6 +490,21 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:16px;border-to
     Datos: Open-Meteo (Porto, Zamora) · <a href="https://www.aemet.es/es/eltiempo/prediccion/municipios/porto-id49162" target="_blank" rel="noopener">Ver previsión oficial en aemet.es</a>
   </div>
 </div>
+
+  <!-- 2. Cuadrícula compacta 2x2: Lluvia 24h, Lluvia 1h, Nivel del río y Caudal -->
+  <div class="card live-compact" id="liveCard" style="display:none">
+    <div class="live-head">
+      <div>
+        <h2>Última medición de la estación</h2>
+        <div class="sub" id="liveSub"></div>
+      </div>
+      <button class="btn on" id="liveGo" style="display:none">Subir datos</button>
+    </div>
+    <div class="grid kpis kpis-2x2" id="liveKp"></div>
+  </div>
+
+  <!-- 3. Previsión AEMET debajo de los datos reales -->
+  
 
   <!-- 5. Resumen del año en curso -->
   <div class="card">
