@@ -893,7 +893,17 @@ function daily(){
  const by={};
  for(const [ts,v] of Object.entries(S.temp.pts)){if(v===null)continue;(by[ts.slice(0,10)]=by[ts.slice(0,10)]||[]).push(v)}
  const r24=S.r24?S.r24.pts:null;
- return Object.keys(by).sort().map(iso=>{const a=by[iso];const [y,m,d]=iso.split('-').map(Number);const nx=new Date(y,m-1,d+1);const k=`${nx.getFullYear()}-${pad(nx.getMonth()+1)}-${pad(nx.getDate())} 00:00`;const p=r24&&r24[k]!==undefined&&r24[k]!==null?r24[k]:null;return{y,m,d,iso,date:new Date(y,m-1,d),n:a.length,complete:a.length>=90,t:avg(a),tx:Math.max(...a),tn:Math.min(...a),p}});
+ return Object.keys(by).sort().map(iso=>{
+  const a=by[iso];
+  const [y,m,d]=iso.split('-').map(Number);
+  const nx=new Date(y,m-1,d+1);
+  const pr=new Date(y,m-1,d,23,45),nx15=new Date(y,m-1,d+1,0,15),pr30=new Date(y,m-1,d,23,30);
+  const fmt=dt=>`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  const cands=[fmt(nx),fmt(pr),fmt(nx15),fmt(pr30)];
+  let p=null;
+  if(r24){for(const k of cands){if(r24[k]!==undefined&&r24[k]!==null){p=r24[k];break}}}
+  return{y,m,d,iso,date:new Date(y,m-1,d),n:a.length,complete:a.length>=72,t:avg(a),tx:Math.max(...a),tn:Math.min(...a),p};
+ });
 }
 function applyToD(){
  const rep={dT:[],dR:[],skip:[]};
