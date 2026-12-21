@@ -473,25 +473,27 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:16px;border-to
 <section id="v-inicio">
   <div id="alerta"></div>
 
-  <!-- 1. Tarjeta principal de Temperatura (igual que en la maqueta) -->
+  <!-- 1. Tarjeta principal de Temperatura -->
   <div class="hero-temp" id="liveBox"></div>
+
+  <!-- 2. Previsión Open-Meteo -->
   <div class="card fc">
-  <div class="live-head" style="margin-bottom:8px">
-    <h2 style="border:none;margin:0;padding:0">Previsión · Porto</h2>
-    <div class="ctl" style="margin:0">
-      <button class="btn on" id="fcBtnH" onclick="setFcMode('h')">Por horas</button>
-      <button class="btn" id="fcBtnD" onclick="setFcMode('d')">7 días</button>
+    <div class="live-head" style="margin-bottom:8px">
+      <h2 style="border:none;margin:0;padding:0">Previsión · Porto</h2>
+      <div class="ctl" style="margin:0">
+        <button class="btn on" id="fcBtnH" onclick="setFcMode('h')">Por horas</button>
+        <button class="btn" id="fcBtnD" onclick="setFcMode('d')">7 días</button>
+      </div>
+    </div>
+    <div class="fc-scroll" id="fcList">
+      <div class="sub" style="padding:12px 0;margin:0">Cargando previsión…</div>
+    </div>
+    <div class="sub" style="margin:10px 0 0;font-size:.75rem">
+      Datos: Open-Meteo (Porto, Zamora) · <a href="https://www.aemet.es/es/eltiempo/prediccion/municipios/porto-id49162" target="_blank" rel="noopener">Ver previsión oficial en aemet.es</a>
     </div>
   </div>
-  <div class="fc-scroll" id="fcList">
-    <div class="sub" style="padding:12px 0;margin:0">Cargando previsión…</div>
-  </div>
-  <div class="sub" style="margin:10px 0 0;font-size:.75rem">
-    Datos: Open-Meteo (Porto, Zamora) · <a href="https://www.aemet.es/es/eltiempo/prediccion/municipios/porto-id49162" target="_blank" rel="noopener">Ver previsión oficial en aemet.es</a>
-  </div>
-</div>
 
-  <!-- 2. Cuadrícula compacta 2x2: Lluvia 24h, Lluvia 1h, Nivel del río y Caudal -->
+  <!-- 3. Última medición de la estación (2x2) -->
   <div class="card live-compact" id="liveCard" style="display:none">
     <div class="live-head">
       <div>
@@ -503,8 +505,14 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:16px;border-to
     <div class="grid kpis kpis-2x2" id="liveKp"></div>
   </div>
 
-  <!-- 3. Previsión AEMET debajo de los datos reales -->
-  
+  <!-- 4. Gráfica Evolución 24 Horas -->
+  <div class="card chart-24h" id="liveChartCard">
+    <div class="live-head">
+      <h2>Evolución 24 Horas</h2>
+      <div class="ctl" id="lrBtns" style="margin:0"></div>
+    </div>
+    <div class="chart" style="height:260px;margin-top:10px"><canvas id="c-live"></canvas></div>
+  </div>
 
   <!-- 5. Resumen del año en curso -->
   <div class="card">
@@ -522,16 +530,9 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:16px;border-to
     </div>
   </div>
 
+  <!-- 6. Datos destacados de toda la serie -->
   <h2 style="margin:8px 0 10px">Datos destacados de toda la serie</h2>
   <div class="grid kpis" id="kpisHome" style="margin-bottom:18px"></div>
-  <div class="card sun">
-    <h2>Un día como hoy</h2>
-    <div class="sub" id="hoySub"></div>
-    <div class="grid two">
-      <div id="hoyTab" style="overflow:auto;max-height:300px"></div>
-      <div class="chart" style="height:260px"><canvas id="c-hoy"></canvas></div>
-    </div>
-  </div>
 </section>
 
 <section id="v-resumen" class="hide">
@@ -814,10 +815,6 @@ function rInicio(){
  try{liveHome()}catch(e){console.error(e)}
  const now=new Date(),tm=now.getMonth()+1,td=now.getDate(),nm=MES[tm-1].toLowerCase();
  const mismo=D.filter(x=>x.m===tm&&x.d===td);
- document.getElementById("hoySub").textContent=`Hoy es ${td} de ${nm}. `+(mismo.length?`Así fueron los ${td} de ${nm} de otros años: media de ${f1(avg(mismo.map(x=>x.t)))} ºC y ${f1(avg(mismo.map(x=>x.p)))} mm de lluvia. Pulsa un año para ver ese día.`:"No hay datos registrados para este día.");
- document.getElementById("hoyTab").innerHTML=mismo.length?`<table><tr><th>Año</th><th>Temp. media</th><th>Lluvia</th></tr>${[...mismo].reverse().map(x=>`<tr style="cursor:pointer" onclick="goDay(${x.y},${x.m},${x.d})"><td><b>${x.y}</b></td><td><span class="pill" style="background:${tc(x.t)}">${f1(x.t)} ºC</span></td><td>${x.p?f1(x.p)+" mm":"—"}</td></tr>`).join("")}</table>`:"";
- if(mismo.length)mk("c-hoy",{data:{labels:mismo.map(x=>x.y),datasets:[{type:"bar",label:"Temp. (ºC)",data:mismo.map(x=>x.t),backgroundColor:mismo.map(x=>tc(x.t)),borderRadius:6},{type:"line",label:"Lluvia (mm)",data:mismo.map(x=>x.p),borderColor:"#0ea5e9",backgroundColor:"#0ea5e9",yAxisID:"y1"}]},options:{responsive:true,maintainAspectRatio:false,scales:{y1:{position:"right",beginAtZero:true,grid:{drawOnChartArea:false}}}}});
- else if(charts["c-hoy"]){charts["c-hoy"].destroy();delete charts["c-hoy"]}
  const otros=D.slice(0,-1),mesO=otros.filter(x=>x.m===ult.m),msgs=[];
  if(ult.p>0&&ult.p>=Math.max(...otros.map(x=>x.p)))msgs.push("máxima precipitación diaria de toda la serie");
  else if(ult.p>0&&ult.p>=Math.max(...mesO.map(x=>x.p)))msgs.push(`día más lluvioso de un ${MES[ult.m-1].toLowerCase()} desde 2017`);
