@@ -118,7 +118,7 @@ def main():
     salida = {"actualizado": datetime.now(timezone.utc).isoformat(timespec="seconds"), "senales": senales}
     (DATA / "saih.json").write_text(json.dumps(salida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    # Resumen diario de los días completos (≥ 90 mediciones de temperatura y lluvia 24 h a las 00:00 del día siguiente)
+    # Resumen diario de los días completos (≥ 72 mediciones de temperatura y lluvia 24 h cercana a las 00:00 del día siguiente)
     diario = cargar(DATA / "diario.json", {})
     temp = senales.get("AITEMEX", {}).get("pts", {})
     r24 = senales.get("ACPA24H", {}).get("pts", {})
@@ -126,14 +126,23 @@ def main():
     for k, v in temp.items():
         if v is not None:
             por_dia.setdefault(k[:10], []).append(v)
+
     for dia, vals in por_dia.items():
-        if len(vals) < 90:
+        if len(vals) < 72:  # Al menos 18 horas de datos válidos (antes exigía 90)
             continue
-        siguiente = (datetime.strptime(dia, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d") + " 00:00"
-        lluvia = r24.get(siguiente)
+        sig_dt = datetime.strptime(dia, "%Y-%m-%d") + timedelta(days=1)
+        # Busca el acumulado 24 h a las 00:00; si falta, prueba 23:45, 00:15 o 23:30
+        candidatos = [
+            sig_dt.strftime("%Y-%m-%d %H:%M"),
+            (sig_dt - timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M"),
+            (sig_dt + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M"),
+            (sig_dt - timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M"),
+        ]
+        lluvia = next((r24[c] for c in candidatos if r24.get(c) is not None), None)
         if lluvia is None:
             continue
         diario[dia] = [round(sum(vals) / len(vals), 2), max(vals), min(vals), lluvia]
+
     (DATA / "diario.json").write_text(
         json.dumps(dict(sorted(diario.items())), separators=(",", ":")), encoding="utf-8"
     )
